@@ -82,7 +82,6 @@ func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) htt
 	router.Get("/views/", http.StripPrefix("/views/", http.FileServer(http.Dir(viewsDir))).ServeHTTP)
 
 	router.Get("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
-		//nolint:gosec // G703: publicDir is operator configuration and the filename is a literal.
 		// #nosec G703 -- publicDir is operator configuration; the filename is a literal.
 		http.ServeFile(w, r, filepath.Join(publicDir, "favicon.ico"))
 	})

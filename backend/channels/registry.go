@@ -7,7 +7,7 @@ import (
 
 //nolint:gochecknoglobals
 var Channels = map[string]contracts.Channel{
-    "default": NewDefaultChannel(),
-    "echo": NewEchoChannel(),
-    "game": NewGameChannel(),
+	"default": NewDefaultChannel(),
+	"echo":    NewEchoChannel(),
+	"game":    NewGameChannel(),
 }

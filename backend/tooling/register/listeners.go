@@ -3,7 +3,6 @@ package register
 import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
-	"os"
 	"path/filepath"
 	"spyal/tooling/utils"
 	"strings"
@@ -35,12 +34,6 @@ func GetListenerConstructors(dir string) ([]string, error) {
 
 //gosec:disable
 func GenerateListenerRegistry(dir string, constructors []string) error {
-	f, err := os.Create(filepath.Join(dir, "registry.go"))
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-
 	singular := strings.TrimSuffix(dir, "s")
 	c := cases.Title(language.English)
 	capitalized := c.String(singular)
@@ -64,7 +57,7 @@ var {{ .VarName }} = []contracts.New{{.Interface}}Func {
 
 	// Render it
 	t := template.Must(template.New("registry").Parse(tmpl))
-	return t.Execute(f, struct {
+	return writeGoFile(filepath.Join(dir, "registry.go"), t, struct {
 		Package      string
 		VarName      string
 		Interface    string

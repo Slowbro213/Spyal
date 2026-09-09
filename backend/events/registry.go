@@ -7,19 +7,19 @@ import (
 
 // constants
 const (
-    Baseevent contracts.EventName = iota
-    Chatevent contracts.EventName = iota
-    Echoevent contracts.EventName = iota
-    Gameendevent contracts.EventName = iota
-    Gameevent contracts.EventName = iota
-    Leftevent contracts.EventName = iota
-    Roleevent contracts.EventName = iota
-    Roundendevent contracts.EventName = iota
-    Roundstartevent contracts.EventName = iota
-    Userjoinedevent contracts.EventName = iota
-    Votecastevent contracts.EventName = iota
-    Votestartevent contracts.EventName = iota
-    EventNameCount
+	Baseevent       contracts.EventName = iota
+	Chatevent       contracts.EventName = iota
+	Echoevent       contracts.EventName = iota
+	Gameendevent    contracts.EventName = iota
+	Gameevent       contracts.EventName = iota
+	Leftevent       contracts.EventName = iota
+	Roleevent       contracts.EventName = iota
+	Roundendevent   contracts.EventName = iota
+	Roundstartevent contracts.EventName = iota
+	Userjoinedevent contracts.EventName = iota
+	Votecastevent   contracts.EventName = iota
+	Votestartevent  contracts.EventName = iota
+	EventNameCount
 )
 
 // NewEvent returns the constructor of the event by its EventName

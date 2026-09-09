@@ -24,14 +24,15 @@ jobs:
           cache: true
           cache-dependency-path: backend/go.sum
       
-      - name: Install linter
-        # golangci-lint refuses to run when it was built with an older Go than
-        # the module targets, so this needs to keep pace with go.mod.
-        run: curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.13.2
-      
       - name: Lint Go
-        working-directory: backend
-        run: golangci-lint run ./...
+        # The upstream install.sh currently serves a tarball whose checksum does
+        # not match its own checksum file, so use the maintained action instead.
+        # The version must keep pace with go.mod: golangci-lint refuses to run
+        # when it was built with an older Go than the module targets.
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.13.2
+          working-directory: backend
       
       - name: Run tests
         working-directory: backend

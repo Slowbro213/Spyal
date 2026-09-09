@@ -3,7 +3,7 @@ package listeners
 
 import "spyal/contracts"
 
-var ListenerRegistry = []contracts.NewListenerFunc {
+var ListenerRegistry = []contracts.NewListenerFunc{
 	NewChatListener,
 	NewEchoListener,
 	NewGameEndListener,

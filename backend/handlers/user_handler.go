@@ -74,7 +74,6 @@ func (uh *UserHandler) LoginOrRegister(w http.ResponseWriter, r *http.Request) {
 
 	// "next" is attacker-controllable, so it is reduced to an in-app path
 	// before it reaches the Location header.
-	//nolint:gosec // G710: redirect.Safe reduces the value to an in-app path; see pkg/utils/redirect and its tests.
 	// #nosec G710 -- redirect.Safe reduces the value to an in-app path; see pkg/utils/redirect and its tests.
 	http.Redirect(w, r, redirect.Safe(r.URL.Query().Get("next")), http.StatusSeeOther)
 }

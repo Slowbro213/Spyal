@@ -77,8 +77,6 @@ var Channels = map[string]contracts.Channel{
 		fmt.Fprintf(&b, "    %q: New%sChannel(),\n", name, t)
 	}
 	b.WriteString("}\n")
-	out = b.String()
 
-	writeFilePermissions := 0600
-	return os.WriteFile(outFile, []byte(out), os.FileMode(writeFilePermissions))
+	return writeFormatted(outFile, []byte(b.String()))
 }

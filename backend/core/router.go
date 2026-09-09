@@ -69,7 +69,6 @@ func (r *Router) createHandler(path string) http.HandlerFunc {
 		}
 
 		// %q so a path containing newlines cannot forge extra log lines.
-		//nolint:gosec // G706: %q escapes newlines, so a crafted path cannot forge log lines.
 		// #nosec G706 -- %q escapes newlines, so a crafted path cannot forge log lines.
 		log.Printf("%s %q", req.Method, req.URL.Path)
 		r.executeHandler(h, w, req)

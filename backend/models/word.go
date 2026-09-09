@@ -10,3 +10,7 @@ type Word struct {
 func (w *Word) CacheKey() string {
 	return fmt.Sprintf("word_%d", w.ID)
 }
+
+func (w *Word) TableName() string {
+	return "words"
+}

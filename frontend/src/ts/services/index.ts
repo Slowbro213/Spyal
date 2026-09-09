@@ -1,1 +1,2 @@
-export { initToast, Level, Importance, Message } from './toast';
+export { initToast, Level, Importance } from './toast';
+export type { Message } from './toast';

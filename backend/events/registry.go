@@ -13,7 +13,12 @@ const (
     Gameendevent contracts.EventName = iota
     Gameevent contracts.EventName = iota
     Leftevent contracts.EventName = iota
+    Roleevent contracts.EventName = iota
+    Roundendevent contracts.EventName = iota
+    Roundstartevent contracts.EventName = iota
     Userjoinedevent contracts.EventName = iota
+    Votecastevent contracts.EventName = iota
+    Votestartevent contracts.EventName = iota
     EventNameCount
 )
 
@@ -32,8 +37,18 @@ func NewEvent(name contracts.EventName, data map[string]any) contracts.Event {
 		return NewGameEvent(data)
 	case Leftevent:
 		return NewLeftEvent(data)
+	case Roleevent:
+		return NewRoleEvent(data)
+	case Roundendevent:
+		return NewRoundEndEvent(data)
+	case Roundstartevent:
+		return NewRoundStartEvent(data)
 	case Userjoinedevent:
 		return NewUserJoinedEvent(data)
+	case Votecastevent:
+		return NewVoteCastEvent(data)
+	case Votestartevent:
+		return NewVoteStartEvent(data)
 	default:
 		return nil
 	}

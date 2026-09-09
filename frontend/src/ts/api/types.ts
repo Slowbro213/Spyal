@@ -1,4 +1,12 @@
-export type Api_Route = '/create/remote' | '/join' | '/login' | '/leave';
+export type Api_Route =
+  | '/create/remote'
+  | '/join'
+  | '/login'
+  | '/leave'
+  | '/game/start'
+  | '/game/vote'
+  | '/game/next'
+  | '/api/words';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 

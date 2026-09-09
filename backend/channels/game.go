@@ -1,16 +1,18 @@
 package channels
 
 import (
-	"spyal/core"
 	"spyal/contracts"
+	"spyal/core"
 )
 
-type Game struct{
+type Game struct {
 	contracts.Channel
 }
 
+// The game channel carries secret role payloads, so connections must prove who
+// they are before joining.
 func NewGameChannel() contracts.Channel {
 	return &Game{
-		Channel: core.NewChannel("game"),
+		Channel: core.NewAuthChannel("game"),
 	}
 }

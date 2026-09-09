@@ -2,23 +2,25 @@ package core
 
 import (
 	"net/http"
+	"spyal/auth"
 	"spyal/contracts"
 	"sync"
-	"maps"
 )
 
 type topic struct {
-	wsConnections map[int]contracts.WSConnection
-	count         int
-	mu            sync.RWMutex
+	subscribers map[int]contracts.Subscriber
+	count       int
+	mu          sync.RWMutex
 }
 
 type Channel struct {
-	name   string
-	topics map[string]*topic
-	mu     sync.RWMutex
+	name        string
+	requireAuth bool
+	topics      map[string]*topic
+	mu          sync.RWMutex
 }
 
+// NewChannel creates an open channel that anyone may join.
 func NewChannel(name string) contracts.Channel {
 	return &Channel{
 		name:   name,
@@ -26,27 +28,41 @@ func NewChannel(name string) contracts.Channel {
 	}
 }
 
+// NewAuthChannel creates a channel that only joins connections carrying a valid
+// auth cookie, and remembers which user each connection belongs to.
+func NewAuthChannel(name string) contracts.Channel {
+	return &Channel{
+		name:        name,
+		requireAuth: true,
+		topics:      make(map[string]*topic),
+	}
+}
+
 func (c *Channel) Name() string { return c.name }
 
 func (c *Channel) Join(wsc contracts.WSConnection, top string, r *http.Request) bool {
-	if !c.auth(r) {
-		return false
+	sub := contracts.Subscriber{Conn: wsc}
+
+	if c.requireAuth {
+		id, username, ok := Identify(r)
+		if !ok {
+			return false
+		}
+		sub.UserID = id
+		sub.Username = username
 	}
 
 	c.mu.Lock()
 	t, ok := c.topics[top]
 	if !ok {
-		t = &topic{
-			wsConnections: make(map[int]contracts.WSConnection),
-			count:         0,
-		}
+		t = &topic{subscribers: make(map[int]contracts.Subscriber)}
 		c.topics[top] = t
 	}
 	c.mu.Unlock()
 
 	t.mu.Lock()
 	id := t.count
-	t.wsConnections[id] = wsc
+	t.subscribers[id] = sub
 	t.count++
 	t.mu.Unlock()
 
@@ -63,29 +79,43 @@ func (c *Channel) Leave(wsc contracts.WSConnection, top string) bool {
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	for id, conn := range t.wsConnections {
-		if conn == wsc {
-			delete(t.wsConnections, id)
+	for id, sub := range t.subscribers {
+		if sub.Conn == wsc {
+			delete(t.subscribers, id)
 			return true
 		}
 	}
 	return false
 }
 
-func (c *Channel) WSConnections() map[int]contracts.WSConnection {
+func (c *Channel) Subscribers(top string) []contracts.Subscriber {
 	c.mu.RLock()
-	defer c.mu.RUnlock()
+	t, ok := c.topics[top]
+	c.mu.RUnlock()
+	if !ok {
+		return nil
+	}
 
-	out := make(map[int]contracts.WSConnection)
-	for _, t := range c.topics {
-		t.mu.RLock()
-		maps.Copy(out, t.wsConnections)
-		t.mu.RUnlock()
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	out := make([]contracts.Subscriber, 0, len(t.subscribers))
+	for _, sub := range t.subscribers {
+		out = append(out, sub)
 	}
 	return out
 }
 
-func (c *Channel) auth(_ *http.Request) bool {
-	return true
+// Identify pulls the user out of the auth cookie on the websocket handshake.
+// The handshake is a normal HTTP request, so the same cookie the SPA already
+// holds authenticates the socket.
+func Identify(r *http.Request) (int64, string, bool) {
+	c, err := r.Cookie("auth")
+	if err != nil || c.Value == "" {
+		return 0, "", false
+	}
+	id, username, ok := auth.VerifyToken(c.Value)
+	if !ok {
+		return 0, "", false
+	}
+	return int64(id), username, true
 }
-

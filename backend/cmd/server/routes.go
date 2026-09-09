@@ -11,6 +11,7 @@ import (
 	"spyal/broadcasting"
 	"spyal/core"
 	"spyal/db"
+	"spyal/game"
 	"spyal/handlers"
 	"spyal/middleware"
 	"spyal/pkg/utils/metrics"
@@ -31,9 +32,13 @@ func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) htt
 	gameRepo := repos.NewGameRepo(database)
 	roundRepo := repos.NewRoundRepo(database)
 	wordRepo := repos.NewWordRepo(database)
+
+	engine := game.NewEngine(myLogger, gameRepo, roundRepo, wordRepo)
+
 	hh := handlers.NewHomeHandler(myLogger,gameRepo)
 	gh := handlers.NewGameHandler(myLogger,gameRepo,roundRepo,wordRepo)
-	rh := handlers.NewRoomHandler(myLogger,gameRepo,roundRepo,userRepo)
+	rh := handlers.NewRoomHandler(myLogger,engine,roundRepo)
+	rnd := handlers.NewRoundHandler(myLogger,engine,wordRepo)
 	lh := handlers.NewLogHandler(myLogger)
 
 	uh := handlers.NewUserHandler(myLogger,userRepo)
@@ -56,12 +61,23 @@ func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) htt
 
 	router.Get("/create", gh.CreateGamePage)
 	router.Get("/create/remote", gh.CreateRemoteGamePage)
+	router.Get("/create/local", gh.CreateLocalGamePage)
 	router.Get("/games", gh.Index)
 
 	router.Post("/create/remote", middleware.AuthMiddleware(http.HandlerFunc(gh.CreateRemoteGame)).ServeHTTP)
 
 	router.Get("/room/", middleware.AuthMiddleware(http.HandlerFunc(rh.Show)).ServeHTTP)
 	router.Post("/leave", middleware.AuthMiddleware(http.HandlerFunc(rh.Leave)).ServeHTTP)
+
+	// Round actions. Every one of these is authenticated; the engine decides
+	// whether the caller is allowed to take the action.
+	router.Post("/game/start", middleware.AuthMiddleware(http.HandlerFunc(rnd.Start)).ServeHTTP)
+	router.Post("/game/vote", middleware.AuthMiddleware(http.HandlerFunc(rnd.Vote)).ServeHTTP)
+	router.Post("/game/next", middleware.AuthMiddleware(http.HandlerFunc(rnd.Next)).ServeHTTP)
+
+	// Local pass-and-play pulls its words from here instead of shipping the
+	// whole library to the browser.
+	router.Get("/api/words", rnd.Words)
 
 	router.Get("/views/", http.StripPrefix("/views/", http.FileServer(http.Dir(viewsDir))).ServeHTTP)
 

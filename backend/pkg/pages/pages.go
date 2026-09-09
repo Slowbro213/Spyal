@@ -13,6 +13,7 @@ var (
 
 	PageCreate  string
 	PageRemote  string
+	PageLocal   string
 	PageHome    string
 	PageLogin    string
 	PageGames   string
@@ -32,6 +33,7 @@ func Init() error {
 
 	PageCreate = viewsDir + "pages/create.html"
 	PageRemote = viewsDir + "pages/remote.html"
+	PageLocal = viewsDir + "pages/local.html"
 	PageHome = viewsDir + "pages/index.html"
 	PageLogin = viewsDir + "pages/login.html"
 	PageGames = viewsDir + "pages/games.html"

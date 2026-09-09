@@ -4,165 +4,151 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"slices"
+	"net/http"
 	"strings"
+	"time"
 
 	"github.com/jmoiron/sqlx"
-	"net/http"
+	"go.uber.org/zap"
+
 	"spyal/cache"
 	"spyal/core"
 	"spyal/events"
+	"spyal/game"
 	"spyal/models"
 	"spyal/pkg/pages"
 	"spyal/pkg/utils/renderer"
 	"spyal/repos"
-
-	"go.uber.org/zap"
 )
 
 type RoomHandler struct {
 	core.Handler
-	gameRepo  repos.GameRepository
+	engine    *game.Engine
 	roundRepo repos.RoundRepository
-	userRepo  repos.UserRepository
 }
 
-func NewRoomHandler(l *zap.Logger, g repos.GameRepository, r repos.RoundRepository, u repos.UserRepository) *RoomHandler {
+func NewRoomHandler(l *zap.Logger, e *game.Engine, r repos.RoundRepository) *RoomHandler {
 	return &RoomHandler{
-		Handler: core.Handler{
-			Log: l,
-		},
-		gameRepo:  g,
+		Handler:   core.Handler{Log: l},
+		engine:    e,
 		roundRepo: r,
-		userRepo:  u,
 	}
 }
 
+//nolint:funlen
 func (rh *RoomHandler) Show(w http.ResponseWriter, r *http.Request) {
-	path := r.URL.Path
-	parts := strings.Split(path, "/")
-
+	parts := strings.Split(r.URL.Path, "/")
 	if len(parts) < 3 || parts[2] == "" {
-		rh.Log.Error(fmt.Sprintf("Room ID problem. parts : %v", parts))
-		http.Error(w, "Room ID is required", http.StatusInternalServerError)
+		http.Error(w, "Room ID is required", http.StatusBadRequest)
 		return
 	}
 	roomID := parts[2]
 
 	ctx := r.Context()
 
-	var game models.Game
-	if err := rh.gameRepo.GetBy(ctx, &game, "room_id", roomID); err != nil {
-		rh.Log.Error("Error retrieving game from room_id: ", zap.Error(err))
-		http.Error(w, "There was a problem retrieving your game", http.StatusInternalServerError)
+	userID, ok := userIDFrom(r)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	username, ok := usernameFrom(r)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	var round models.Round
-
-	if err := rh.roundRepo.GetBy(ctx, &round, "game_id", game.ID); err != nil {
-		rh.Log.Error("Error fetching round: ", zap.Error(err))
-		http.Error(w, "There was a problem retrieving your game", http.StatusInternalServerError)
-		return
-	}
-
-	players, err := rh.roundRepo.GetPlayers(ctx, round.ID)
-
+	snap, err := rh.engine.Load(ctx, roomID)
 	if err != nil {
-		rh.Log.Error("Error Fetching players: ", zap.Error(err))
-		http.Error(w, "There was a problem retrieving your game", http.StatusInternalServerError)
+		rh.Log.Error("Error loading room: ", zap.Error(err))
+		http.Error(w, "Kjo dhomë nuk ekziston.", http.StatusNotFound)
 		return
 	}
 
-	users := make(map[int]*models.User)
-	for _, player := range players {
-		var user models.User
-		if err = rh.userRepo.GetBy(ctx, &user, "id", player.UserID); err != nil {
-			rh.Log.Error("Error fetching user: ", zap.Error(err))
-			http.Error(w, "There was a problem retrieving your game", http.StatusInternalServerError)
+	// Joining is implicit: opening the room adds you to the current round, but
+	// only while it is still waiting. Walking in mid-round would hand you no
+	// word and let you watch the discussion.
+	if !isParticipant(snap.Players, userID) {
+		if snap.Round.Status != models.RoundWaiting {
+			http.Error(w, "Kjo lojë ka filluar tashmë.", http.StatusConflict)
 			return
 		}
-		users[int(player.UserID)] = &user
-	}
-
-	raw, ok := ctx.Value("id").(int64)
-	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	userID := raw
-
-	exists := false
-	for _, u := range users {
-		if u.ID == userID {
-			exists = true
-			break
+		if len(snap.Players) >= snap.Game.MaxPlayers {
+			http.Error(w, "Kjo dhomë është plot.", http.StatusConflict)
+			return
 		}
-	}
 
-	rawName, ok := ctx.Value("username").(string)
-	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	username := rawName
-	data := map[string]any{
-		"user_id":  userID,
-		"username": username,
-		"topic":    roomID,
-	}
-	if !exists {
-		core.Dispatch(events.NewUserJoinedEvent(data))
-		if err := rh.roundRepo.AddParticipant(ctx, round.ID, userID, false); err != nil {
+		if err := rh.roundRepo.AddParticipant(ctx, snap.Round.ID, userID, false); err != nil {
 			rh.Log.Error("Error adding participant", zap.Error(err))
-			http.Error(w, "Kishte nje problem ne shtimin tuaj ne loj", http.StatusInternalServerError)
+			http.Error(w, "Kishte një problem në shtimin tuaj në lojë", http.StatusInternalServerError)
 			return
 		}
-		var user models.User
-		if err := rh.userRepo.GetBy(ctx, &user, "id", userID); err != nil {
-			rh.Log.Error("Error retrieving user", zap.Error(err))
-			http.Error(w, "Kishte nje problem ne shtimin tuaj ne loj", http.StatusInternalServerError)
+
+		core.Dispatch(events.NewUserJoinedEvent(map[string]any{
+			"user_id":  userID,
+			"username": username,
+			"topic":    roomID,
+		}))
+
+		if snap, err = rh.engine.Load(ctx, roomID); err != nil {
+			rh.Log.Error("Error reloading room: ", zap.Error(err))
+			http.Error(w, "Kishte një problem në marrjen e lojës", http.StatusInternalServerError)
 			return
 		}
-		users[int(userID)] = &user
 	}
 
-	spies := slices.Collect(
-		func(yield func(int64) bool) {
-			for _, p := range players {
-				if p.IsSpy {
-					if !yield(p.UserID) {
-						return
-					}
-				}
-			}
-		},
-	)
+	// A word is pushed to its owner's socket once and never repeated, so a
+	// reload mid-round would otherwise lose it. Hand this player their own word
+	// back - and nobody else's.
+	var role map[string]any
+	if word, isSpy, ok := rh.engine.Role(ctx, snap, userID); ok {
+		role = map[string]any{"word": word, "isSpy": isSpy}
+	}
 
-	isHost := game.HostID == userID
+	// The client hydrates from this rather than re-fetching, so a reload lands
+	// straight back into whatever phase the round is in.
+	state, err := json.Marshal(map[string]any{
+		"role":        role,
+		"roomID":      snap.Game.RoomID,
+		"userID":      userID,
+		"username":    username,
+		"isHost":      snap.Game.HostID == userID,
+		"maxPlayers":  snap.Game.MaxPlayers,
+		"minPlayers":  models.MinPlayers,
+		"spyNumber":   snap.Game.SpyNumber,
+		"status":      snap.Round.Status,
+		"roundNumber": snap.Round.RoundNumber,
+		"endsAt":      unixMilli(snap.Round.EndsAt),
+		"voteEndsAt":  unixMilli(snap.Round.VoteEndsAt),
+		"players":     snap.Players,
+	})
+	if err != nil {
+		rh.Log.Error("Error encoding room state: ", zap.Error(err))
+		http.Error(w, "Kishte një problem në marrjen e lojës", http.StatusInternalServerError)
+		return
+	}
 
 	props := map[string]any{
-		"RoomID":      game.RoomID,
-		"RoomName":    game.Name,
-		"IsPublic":    !game.Private,
-		"MaxPlayers":  game.MaxPlayers,
-		"GameStarted": round.Status != "waiting",
-		"Players":     users,
-		"Spies":       spies,
+		"RoomID":      snap.Game.RoomID,
+		"RoomName":    snap.Game.Name,
+		"IsPublic":    !snap.Game.Private,
+		"MaxPlayers":  snap.Game.MaxPlayers,
+		"SpyNumber":   snap.Game.SpyNumber,
+		"Players":     snap.Players,
 		"UserID":      userID,
-		"IsHost":      isHost,
-		"CreatedAt":   game.CreatedAt,
+		"Username":    username,
+		"IsHost":      snap.Game.HostID == userID,
+		"CreatedAt":   snap.Game.CreatedAt,
+		"RoundNumber": snap.Round.RoundNumber,
+		"Status":      snap.Round.Status,
+		"MinPlayers":  models.MinPlayers,
+		"CanStart":    len(snap.Players) >= models.MinPlayers,
+		"State":       string(state),
 	}
 
-	isFragment := pages.IsFragment(r)
-	err = renderer.Render(w, isFragment, props,
+	if err := renderer.Render(w, pages.IsFragment(r), props,
 		pages.LayoutBase,
 		pages.PageRoom,
-	)
-
-	if err != nil {
+	); err != nil {
 		rh.Log.Error("Error Rendering Room: ", zap.Error(err))
 	}
 }
@@ -171,12 +157,11 @@ func (rh *RoomHandler) Show(w http.ResponseWriter, r *http.Request) {
 func (rh *RoomHandler) Leave(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	raw, ok := ctx.Value("id").(int64)
+	userID, ok := userIDFrom(r)
 	if !ok {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	userID := raw
 
 	type LeaveResult struct {
 		RoomID      string `db:"room_id"`
@@ -192,7 +177,7 @@ func (rh *RoomHandler) Leave(w http.ResponseWriter, r *http.Request) {
 		JOIN games g ON g.id = r.game_id
 		JOIN game_participants gp ON gp.round_id = r.id
 		WHERE gp.user_id = $1
-		  AND r.status = 'waiting'
+		  AND r.status <> 'finished'
 		ORDER BY r.created_at DESC
 		LIMIT 1
 	),
@@ -217,15 +202,13 @@ func (rh *RoomHandler) Leave(w http.ResponseWriter, r *http.Request) {
 	err := sqlx.GetContext(ctx, db, &result, q, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			http.Error(w, "no waiting round found", http.StatusNotFound)
+			http.Error(w, "no active round found", http.StatusNotFound)
 			return
 		}
 		rh.Log.Error("leave db error", zap.Error(err))
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-
-	rh.Log.Info("roomID: " + result.RoomID)
 
 	if err = cache.Delete(ctx, "players:"+result.RoomID); err != nil {
 		rh.Log.Error("leave cache error", zap.Error(err))
@@ -236,8 +219,8 @@ func (rh *RoomHandler) Leave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := map[string]any{
-		"user_id":  userID,
-		"topic":    result.RoomID,
+		"user_id": userID,
+		"topic":   result.RoomID,
 	}
 
 	if result.HostDeleted {
@@ -250,12 +233,27 @@ func (rh *RoomHandler) Leave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
+	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"success":      true,
 		"room_id":      result.RoomID,
 		"host_left":    userID == result.HostID,
 		"host_deleted": result.HostDeleted,
 	})
+}
 
+func isParticipant(players []*models.RoundPlayer, userID int64) bool {
+	for _, p := range players {
+		if p.UserID == userID {
+			return true
+		}
+	}
+	return false
+}
+
+func unixMilli(t *time.Time) int64 {
+	if t == nil {
+		return 0
+	}
+	return t.UnixMilli()
 }

@@ -1,91 +1,153 @@
 # ALSpy 🇦🇱🔍
 
-A modern, minimalist, Albanian-language version of the Spyfall game — built with
-Go, TypeScript, HTML, CSS, and powered by Bun for the frontend.
+A minimalist, Albanian-language take on Spyfall — built with Go on the back end
+and a hand-rolled TypeScript front end (no framework, no runtime dependencies).
+
+---
+
+## 🎮 Si luhet (the twist)
+
+Everyone in the room is dealt the same word — except the spy, who is dealt a
+**similar** word and is told they are the spy. `Deti` versus `Oqeani`,
+`Bakllavaja` versus `Kadaifi`. The near-miss is the whole game: the spy's answers
+sound almost right, and the room has to notice.
+
+A round runs in three beats:
+
+1. **Diskutim** — a countdown (3/5/8 minutes) while players question each other.
+2. **Votim** — when the clock runs out everyone votes at once, in secret.
+3. **Zbulim** — the words, the spy and the updated scoreboard are revealed.
+
+Scoring: catching the spy earns every non-spy a point, and a spy who escapes
+takes two. Pointing at a real spy always earns a point of its own, so a lone
+correct voter is rewarded even when the room gets it wrong. A tied vote means
+nobody is accused and the spy walks.
+
+Two ways to play:
+
+- **Online** — a room with a share link, real-time over websockets.
+- **Lokale (pass-and-play)** — one device passed around the table. No account
+  needed. The browser pulls a batch of word pairs from the API, so it never
+  holds a copy of the word library.
 
 ---
 
 ## 🔧 Tech Stack
 
-- **Backend**: Go (`net/http`, server-side templating)
-- **Frontend**: Vanilla JS, TypeScript, HTML, CSS (no framework)
-- **Build Tool**: [bun][bun-url]
-- **Linting**: eslint, prettier, stylelint
-- **Testing**: bun test runner
-- **Git Hooks**: [lefthook][lefthook-url] (for linting and tests pre-commit/push)
+- **Backend**: Go (`net/http`, server-side templating, no web framework)
+- **Frontend**: TypeScript, HTML, Tailwind — a small hand-rolled SPA layer
+- **Realtime**: websockets over a custom channel/event bus ("poked")
+- **Storage**: Postgres (game state, words) + Valkey/Redis (cache)
+- **Build**: [bun][bun-url]
+- **Git hooks**: [lefthook][lefthook-url]
 
 ---
 
 ## 🧪 Development Setup
 
-### 1. Install Dependencies
+### 1. Start Postgres and Valkey
 
 ```bash
-bun install
+docker compose up -d postgres valkey
 ```
 
-### 2. Build TypeScript
+### 2. Configure the backend
 
 ```bash
-bun run build
+cp backend/.env.development.example backend/.env.development
 ```
 
-### 3. Start Server
+The defaults already match `compose.yml`. Note `LOG_FILE`: the production
+default is `/var/log/alspy.log`, which needs root, so point it somewhere
+writable for local runs.
+
+### 3. Migrate and seed
 
 ```bash
-go run cmd/server/main.go
+cd backend
+set -a && . ./.env.development && set +a
+go run ./cmd/migrate     # schema
+go run ./cmd/seed        # Albanian words + similarity pairs
 ```
 
-The app will be available at:  
-`http://localhost:8080`
+### 4. Build the frontend
+
+```bash
+cd frontend && bun install && bun run build
+```
+
+### 5. Run the server
+
+```bash
+cd backend && go run ./cmd/server
+```
+
+The app is at `http://localhost:8080`.
+
+For a watch loop over both halves, `make dev` runs `air` and rebuilds the
+frontend on change.
 
 ---
 
-## 🛡️ Pre-commit and Pre-push Hooks with Lefthook
+## 🧠 Architecture notes
 
-This project uses [lefthook][lefthook-url]
-to automate tasks before committing and pushing.
+**Events and channels.** Realtime messages flow through a generated registry.
+Adding an event means dropping a `*_event.go` into `backend/events` and a
+matching listener into `backend/listeners`, then running:
 
-### Features
+```bash
+cd backend && go run cmd/register/main.go
+```
 
-- Run **eslint**, **stylelint**, and **go vet/test** before each commit
-- Run **full test suite** before pushing
+That regenerates the Go registries *and* `frontend/src/ts/poke/types.ts`, so the
+event IDs on both sides can never drift apart.
 
-### Setup
+**Broadcast scoping.** Events are delivered only to the sockets joined to their
+topic (the room code). Events implementing `contracts.Targeted` narrow further
+to named user IDs — that is how a player receives a word the rest of the room
+cannot read.
 
-1. Install Lefthook
+**Trust boundary.** Websocket connections authenticate with the same cookie the
+page uses, so every socket knows which user it belongs to. Clients may only
+originate the events listed in `events/client_origin.go` (chat and echo);
+anything else — roles, round transitions, results — is authored by the server
+and rejected if a client sends it. Sender identity on chat is stamped from the
+session, not read from the payload.
 
-   ```bash
-   go install github.com/evilmartians/lefthook@latest
-   ```
+**Reloading mid-round.** A role is pushed to its owner's socket once and never
+repeated, so the room page hydration hands the player their own word back
+(`Engine.Role`). It resolves a single word — the other side of the pair is never
+loaded — so a civilian's page has no way to contain the spy word. The card is
+still rendered sealed, since reloading should not flash your word at the person
+sitting next to you.
 
-2. Enable git hooks
-
-   ```bash
-   lefthook install
-   ```
-
-3. Lefthook will now:
-
-   1. Lint your code before commits  
-   2. Run tests before pushes  
-   3. Ensure quality checks are enforced consistently
+**Round rules** live in `backend/game/engine.go`. Handlers only translate HTTP
+into engine calls; the engine decides everything, including the phase clock.
 
 ---
 
 ## 📁 Folder Structure
 
 ```text
-.
-├── assets/         # Static assets (CSS, images, TS/JS)
-├── cmd/server/     # Go HTTP server entrypoint
-├── handlers/       # Go HTTP handlers
-├── renderer/       # Server-side template rendering logic
-├── views/          # HTML templates and components
-├── middleware/     # Middleware logic for Go
-├── tsconfig.json   # TypeScript config
-├── eslint.config.mjs
-└── .lefthook.yml   # Git hook task definitions
+backend/
+├── cmd/            # server, migrate, seed, register entrypoints
+├── game/           # round rules: roles, phases, voting, scoring
+├── core/           # router, channels, websocket connections, event hub
+├── events/         # event types (registry is generated)
+├── listeners/      # event handlers (registry is generated)
+├── channels/       # websocket channels
+├── handlers/       # HTTP handlers
+├── repos/          # data access
+├── migrations/     # SQL migrations
+└── pkg/            # renderer, logger, metrics, helpers
+
+frontend/
+├── src/ts/spa/     # page cache, navigation, fragment loading
+├── src/ts/game/    # countdown + reveal-card primitives
+├── src/ts/pages/   # per-page controllers (room, local, remote, login)
+├── src/ts/poke/    # websocket client (types are generated)
+├── views/          # Go HTML templates
+└── public/css/     # Tailwind source
 ```
 
 ---
@@ -96,6 +158,7 @@ to automate tasks before committing and pushing.
 make lint
 make test
 make build
+make dev
 make precommit
 ```
 
@@ -103,11 +166,9 @@ make precommit
 
 ## 🧠 Contributing
 
-Pull requests are welcome!  
-This project is a learning ground for building lightweight,
-maintainable web apps with Go and Bun.
+Pull requests are welcome!
+This project is a learning ground for building lightweight, maintainable web
+apps with Go and Bun.
 
----
-
-[bun-url]: https://bun.sh/  
+[bun-url]: https://bun.sh/
 [lefthook-url]: https://github.com/evilmartians/lefthook

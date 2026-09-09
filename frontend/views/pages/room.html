@@ -1,212 +1,263 @@
 {{ define "title" }}Spyfall Shqip - Dhoma e Lojës{{ end }} {{ define "content"
 }}
-<section class="hero">
+<section class="hero pb-6">
   <div class="container mx-auto px-4 text-center">
     <span class="hero-emoji text-4xl md:text-5xl">🕵️‍♂️</span>
-    <h1 class="hero-text mt-4 min-h-20">Dhoma e Lojës</h1>
+    <h1 class="hero-text mt-4 min-h-20">{{ .RoomName }}</h1>
     <p
-      class="mt-4 text-lg md:text-xl max-w-2xl mx-auto"
+      class="mt-2 text-lg max-w-2xl mx-auto"
       style="color: var(--text-secondary)"
     >
-      Emri i Dhomës:
-      <span class="font-semibold" style="color: var(--primary-teal)"
-        >{{.RoomName}}</span
+      Kodi i dhomës:
+      <span class="font-mono font-semibold" style="color: var(--primary-teal)"
+        >{{ .RoomID }}</span
       >
+      · Raundi <span id="round-number">{{ .RoundNumber }}</span>
     </p>
   </div>
 </section>
 
-<section id="game-room" class="container mx-auto px-4 py-12">
-  <div class="grid grid-cols-1 gap-6">
-    <div>
+<section
+  id="game-room"
+  class="container mx-auto px-4 pt-0 pb-12"
+  data-state="{{ .State }}"
+>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left column: players and room controls -->
+    <div class="lg:col-span-1">
       <div class="feature-card p-6">
         <h2
           class="text-xl md:text-2xl font-bold mb-4 flex justify-between items-center"
         >
-          <span>Lojtarët ({{len .Players}}/{{.MaxPlayers}})</span>
           <span
-            class="text-sm font-semibold badge bg-[var(--primary-teal)] text-white px-3 py-1 rounded-full"
+            >Lojtarët (<span id="player-count">{{ len .Players }}</span>/{{
+            .MaxPlayers }})</span
           >
-            {{if .IsPublic}}Publike{{else}}Private{{end}}
+          <span
+            class="text-sm font-semibold bg-[var(--primary-teal)] text-white px-3 py-1 rounded-full"
+          >
+            {{ if .IsPublic }}Publike{{ else }}Private{{ end }}
           </span>
         </h2>
 
-        <div class="space-y-3">
-          {{range .Players}}
-          <div
-            class="flex items-center justify-between p-3 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
-            style="background: var(--card-bg); border: 1px solid var(--border-accent);"
-          >
-            <span class="py-2 px-4">{{.Username}}</span>
+        <div id="player-list" class="space-y-3"></div>
 
-            <div class="flex items-center gap-2">
-              {{if $.GameStarted}}
-                <span class="text-[var(--accent-green)]"><i class="fas fa-check-circle"></i></span>
-              {{end}}
-
-              {{if eq .ID $.UserID}}
-                <button
-                  id="leave-room"
-                  type="button"
-                  class="btn-danger text-sm px-3 py-1 rounded"
-                >
-                  Largohu
-                </button>
-              {{end}}
-            </div>
-          </div>
-          {{end}}
-        </div>
-
-        <div class="mt-6">
-          <div class="flex items-center justify-between mb-4">
-            <span class="font-medium">Kodi i Dhomës:</span>
-            <div class="flex items-center">
-              <span
-                class="font-mono bg-gray-900 dark:bg-gray-800 px-3 py-1 rounded mr-2"
-                >{{.RoomID}}</span
-              >
-              <button
-                type="button"
-                onclick="copyRoomCode()"
-                class="text-[var(--primary-teal)] hover:text-[var(--primary-teal-dark)] transition-colors"
-              >
-                <i class="far fa-copy"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 gap-4">
-            <button
-              type="button"
-              class="btn-primary w-full"
-              onclick="copyLink()"
-            >
-              <i class="fas fa-link mr-2"></i> Kopjo Linkun
-            </button>
-
-            <script>
-              function copyLink() {
-                const url = window.location.href;
-                navigator.clipboard
-                  .writeText(url)
-                  .then(() => {
-                    alert('Linku u kopjua! Ndaje me miqtë.');
-                  })
-                  .catch((err) => {
-                    console.error('Kopjimi dështoi:', err);
-                  });
-              }
-            </script>
-
-           {{if .IsHost}}
-              <button
-                type="button"
-                class="btn-secondary w-full mt-3"
-                id="start-game-btn"
-              >
-                Fillo Lojën
-              </button>
-          {{end}}          
-          </div>
+        <div class="mt-6 space-y-3">
+          <button type="button" id="copy-link" class="btn-primary w-full">
+            🔗 Kopjo Linkun
+          </button>
+          <button type="button" id="leave-room" class="btn-danger w-full">
+            Largohu nga dhoma
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Middle Column - Game Info/Chat -->
-    <div>
-      <div class="feature-card p-6 h-full">
-        <!-- Waiting room content -->
-        <div class="text-center py-8">
-          <h2 class="text-2xl md:text-3xl font-bold mb-4">
-            Duke pritur lojtarë të tjerë...
-          </h2>
-          <p class="text-lg mb-6" style="color: var(--text-secondary)">
-            {{if .IsHost}} Ju jeni hosti. Mund të filloni lojën kur të jenë gati
-            të paktën 3 lojtarë. {{else}} Pritni hostin të fillojë lojën.
-            Sigurohuni që të klikoni "Bëhu gati". {{end}}
-          </p>
+    <!-- Right column: the round itself -->
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Phase: waiting for players -->
+      <div class="feature-card p-6 phase" id="phase-waiting">
+        <h2 class="text-2xl md:text-3xl font-bold mb-3 text-center">
+          Duke pritur lojtarë...
+        </h2>
+        <p
+          class="text-center mb-6"
+          style="color: var(--text-secondary)"
+          id="waiting-hint"
+        >
+          {{ if .IsHost }} Ju jeni hosti. Nisni lojën kur të mblidhen të paktën
+          {{ .MinPlayers }} lojtarë. {{ else }} Pritni hostin të nisë lojën. {{
+          end }}
+        </p>
 
-          <div class="max-w-md mx-auto">
-            <h3 class="font-bold mb-3 text-lg">Udhëzime të shpejta:</h3>
-            <ul
-              class="text-left space-y-2 text-sm"
-              style="color: var(--text-secondary)"
+        {{ if .IsHost }}
+        <div class="max-w-sm mx-auto space-y-3">
+          <label
+            class="block text-sm font-semibold"
+            style="color: var(--text-secondary)"
+            for="round-duration"
+            >Kohëzgjatja e diskutimit</label
+          >
+          <select
+            id="round-duration"
+            class="w-full px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)]"
+            style="background: var(--card-bg)"
+          >
+            <option value="180">3 minuta</option>
+            <option value="300" selected>5 minuta</option>
+            <option value="480">8 minuta</option>
+          </select>
+          <button type="button" id="start-game" class="btn-secondary w-full">
+            🚀 Fillo Lojën
+          </button>
+        </div>
+        {{ end }}
+
+        <div class="max-w-md mx-auto mt-8">
+          <h3 class="font-bold mb-3 text-lg">Si luhet</h3>
+          <ul
+            class="text-left space-y-2 text-sm"
+            style="color: var(--text-secondary)"
+          >
+            <li class="flex items-start">
+              <span class="mr-2">•</span> Të gjithë marrin të njëjtën fjalë —
+              përveç spiunit.
+            </li>
+            <li class="flex items-start">
+              <span class="mr-2">•</span> Spiuni merr një fjalë të ngjashme dhe
+              e di që është spiun.
+            </li>
+            <li class="flex items-start">
+              <span class="mr-2">•</span> Bëni pyetje njëri-tjetrit pa e thënë
+              fjalën.
+            </li>
+            <li class="flex items-start">
+              <span class="mr-2">•</span> Në fund votoni të gjithë njëherësh.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase: discussion -->
+      <div class="feature-card p-6 phase" id="phase-round" hidden>
+        <div class="reveal" id="reveal">
+          <div class="reveal-inner">
+            <div
+              class="reveal-face reveal-front"
+              id="reveal-front"
+              role="button"
+              tabindex="0"
             >
-              <li class="flex items-start">
-                <span class="mr-2">•</span> Spiuni di nje fjale te ngjashme
-              </li>
-              <li class="flex items-start">
-                <span class="mr-2">•</span> Të tjerët duhet të përgjigjen pa u
-                zbuluar fjalen
-              </li>
-              <li class="flex items-start">
-                <span class="mr-2">•</span> Diskutoni dhe gjeni spiunin
-              </li>
-            </ul>
+              <span class="reveal-seal">🗂️</span>
+              <p class="reveal-label mt-6">Dosje e klasifikuar</p>
+              <p class="mt-3 text-lg font-semibold">Prek për të parë fjalën</p>
+              <p class="mt-2 text-xs" style="color: var(--text-secondary)">
+                Kujdes që të mos e shohë askush tjetër.
+              </p>
+            </div>
+            <div class="reveal-face reveal-back">
+              <p class="reveal-label">Fjala jote</p>
+              <p class="reveal-word" id="reveal-word">—</p>
+              <p class="spy-stamp" id="spy-stamp" hidden>🕵️ Ti je spiuni</p>
+              <p
+                class="mt-4 text-xs px-2"
+                id="reveal-note"
+                style="color: var(--text-secondary)"
+              ></p>
+            </div>
           </div>
         </div>
 
-        <!-- Chat section -->
-        <div
-          class="mt-8 border-t pt-6"
-          style="border-color: var(--border-accent)"
-        >
-          <h3 class="font-bold mb-3 text-lg">Biseda</h3>
-          <div
-            id="chat-messages"
-            class="h-64 overflow-y-auto mb-4 space-y-3 p-4 rounded-lg"
-            style="background: rgba(255, 255, 255, 0.05)"
+        <div class="mt-8 flex flex-col items-center gap-3">
+          <div class="timer" id="round-timer">
+            <span class="timer-value" id="round-timer-value">--:--</span>
+          </div>
+          <p class="text-sm" style="color: var(--text-secondary)">
+            Diskutoni derisa të mbarojë koha.
+          </p>
+        </div>
+      </div>
+
+      <!-- Phase: voting -->
+      <div class="feature-card p-6 phase" id="phase-vote" hidden>
+        <h2 class="text-2xl md:text-3xl font-bold mb-2 text-center">
+          Kush është spiuni?
+        </h2>
+        <p class="text-center mb-6" style="color: var(--text-secondary)">
+          Votat janë të fshehta derisa të votojnë të gjithë.
+        </p>
+
+        <div class="flex flex-col items-center gap-3 mb-6">
+          <div class="timer" id="vote-timer">
+            <span class="timer-value" id="vote-timer-value">--:--</span>
+          </div>
+          <p
+            class="text-sm"
+            id="vote-progress"
+            style="color: var(--text-secondary)"
           >
-            <div class="text-center py-4" style="color: var(--text-secondary)">
-              Bisedoni me lojtarët e tjerë këtu...
-            </div>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              id="chat-input"
-              placeholder="Shkruani mesazhin tuaj..."
-              class="flex-grow px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)] transition-all"
-              style="background: var(--card-bg)"
-            />
-            <button
-              type="button"
-              id="send-chat-btn"
-              class="btn-primary px-4 py-2 rounded-lg"
+            0 nga 0 kanë votuar
+          </p>
+        </div>
+
+        <div id="vote-list" class="space-y-3 max-w-md mx-auto"></div>
+      </div>
+
+      <!-- Phase: results -->
+      <div class="feature-card p-6 phase" id="phase-results" hidden>
+        <div class="result-step text-center">
+          <p class="reveal-label">Fjala ishte</p>
+          <p class="reveal-word" id="result-word">—</p>
+          <p class="mt-2 text-sm" style="color: var(--text-secondary)">
+            Spiuni kishte:
+            <span
+              class="font-mono font-semibold"
+              style="color: var(--secondary-coral)"
+              id="result-spy-word"
+              >—</span
             >
-              Dërgo
-            </button>
+          </p>
+        </div>
+
+        <div class="result-step text-center mt-8">
+          <h2 class="text-2xl md:text-3xl font-bold" id="result-headline">—</h2>
+          <p
+            class="mt-2"
+            id="result-detail"
+            style="color: var(--text-secondary)"
+          ></p>
+        </div>
+
+        <div class="result-step mt-8">
+          <h3 class="font-bold mb-3 text-lg text-center">Pikët</h3>
+          <div id="scoreboard" class="space-y-2 max-w-md mx-auto"></div>
+        </div>
+
+        <div class="result-step mt-8 max-w-sm mx-auto">
+          {{ if .IsHost }}
+          <button type="button" id="next-round" class="btn-secondary w-full">
+            🔄 Raundi tjetër
+          </button>
+          {{ else }}
+          <p class="text-center text-sm" style="color: var(--text-secondary)">
+            Pritni hostin të nisë raundin tjetër.
+          </p>
+          {{ end }}
+        </div>
+      </div>
+
+      <!-- Chat is available in every phase -->
+      <div class="feature-card p-6">
+        <h3 class="font-bold mb-3 text-lg">Biseda</h3>
+        <div
+          id="chat-messages"
+          class="h-56 overflow-y-auto mb-4 space-y-2 p-4 rounded-lg"
+          style="background: rgb(255 255 255 / 5%)"
+        >
+          <div class="text-center py-4" style="color: var(--text-secondary)">
+            Bisedoni me lojtarët e tjerë këtu...
           </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <label class="sr-only" for="chat-input">Mesazhi</label>
+          <input
+            type="text"
+            id="chat-input"
+            maxlength="300"
+            placeholder="Shkruani mesazhin tuaj..."
+            class="flex-grow px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)] transition-all"
+            style="background: var(--card-bg)"
+          />
+          <button
+            type="button"
+            id="send-chat-btn"
+            class="btn-primary px-4 py-2"
+          >
+            Dërgo
+          </button>
         </div>
       </div>
     </div>
   </div>
 </section>
-
-<script>
-  function copyRoomCode() {
-    const roomCode = '{{.RoomID}}';
-    navigator.clipboard
-      .writeText(roomCode)
-      .then(() => {
-        alert('Kodi u kopjua: ' + roomCode);
-      })
-      .catch((err) => {
-        console.error('Kopjimi dështoi:', err);
-      });
-  }
-
-  document.getElementById('ready-btn')?.addEventListener('click', function () {
-    this.innerHTML = this.innerHTML.includes('gati')
-      ? '<i class="fas fa-thumbs-up mr-2"></i> Përgatitur'
-      : '<i class="fas fa-thumbs-up mr-2"></i> Bëhu gati';
-  });
-
-  document
-    .getElementById('start-game-btn')
-    ?.addEventListener('click', function () {
-      alert('Lojë duke u nisur...');
-    });
-</script>
 {{ end }}

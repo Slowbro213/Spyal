@@ -1,16 +1,16 @@
 package channels
 
 import (
-	"spyal/core"
 	"spyal/contracts"
+	"spyal/core"
 )
 
-type Default struct{
+type Default struct {
 	contracts.Channel
 }
 
 func NewDefaultChannel() contracts.Channel {
-	return &Echo{
+	return &Default{
 		Channel: core.NewChannel("default"),
 	}
 }

@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"fmt"
 	"os"
 
 	"go.uber.org/zap"
@@ -8,24 +9,37 @@ import (
 )
 
 const (
-	logFilePath = "/var/log/alspy.log"
-	logFileMode = 0o644
+	defaultLogFilePath = "/var/log/alspy.log"
+	logFileMode        = 0o644
 )
 
+// NewLogger writes JSON logs to LOG_FILE (defaulting to the container path).
+// If that file cannot be opened - which is the normal case when running the
+// server as an ordinary user during development - it falls back to stderr
+// rather than refusing to boot.
 func NewLogger() (*zap.Logger, error) {
-	file, err := os.OpenFile(logFilePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, logFileMode)
-	if err != nil {
-		return nil, err
+	path := os.Getenv("LOG_FILE")
+	if path == "" {
+		path = defaultLogFilePath
 	}
-
-	writeSyncer := zapcore.AddSync(file)
 
 	encoderConfig := zap.NewProductionEncoderConfig()
 	encoderConfig.TimeKey = "timestamp"
 	encoder := zapcore.NewJSONEncoder(encoderConfig)
 
-	core := zapcore.NewCore(encoder, writeSyncer, zap.InfoLevel)
+	writeSyncer, err := openLogFile(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "logger: falling back to stderr (%v)\n", err)
+		writeSyncer = zapcore.Lock(os.Stderr)
+	}
 
-	logger := zap.New(core)
-	return logger, nil
+	return zap.New(zapcore.NewCore(encoder, writeSyncer, zap.InfoLevel)), nil
+}
+
+func openLogFile(path string) (zapcore.WriteSyncer, error) {
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, logFileMode)
+	if err != nil {
+		return nil, err
+	}
+	return zapcore.AddSync(file), nil
 }

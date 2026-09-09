@@ -7,8 +7,13 @@ export enum EventName {
     Gameendevent = 3,
     Gameevent = 4,
     Leftevent = 5,
-    Userjoinedevent = 6,
-    EventNameCount = 7
+    Roleevent = 6,
+    Roundendevent = 7,
+    Roundstartevent = 8,
+    Userjoinedevent = 9,
+    Votecastevent = 10,
+    Votestartevent = 11,
+    EventNameCount = 12
 }
 
 export type EventData = { [key: string]: any };

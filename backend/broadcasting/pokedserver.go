@@ -78,9 +78,11 @@ func (ps *PokedServer) StartWSServer(w http.ResponseWriter, r *http.Request) {
 		ps.Log.Warn("failed to join channel")
 	}
 
+	userID, username, _ := core.Identify(r)
+
 	for {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second*time.Duration(timeOutSeconds))
-		err := poke(ctx, conn, topic)
+		err := poke(ctx, conn, topic, userID, username)
 		cancel()
 
 		if err == nil {
@@ -114,7 +116,7 @@ func (ps *PokedServer) StartWSServer(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func poke(ctx context.Context, conn contracts.WSConnection, topic string) error {
+func poke(ctx context.Context, conn contracts.WSConnection, topic string, userID int64, username string) error {
 	payload, err := conn.Read(ctx)
 	if err != nil {
 		return err
@@ -125,6 +127,9 @@ func poke(ctx context.Context, conn contracts.WSConnection, topic string) error 
 		return fmt.Errorf("invalid JSON: %w", err)
 	}
 
+	// The topic and the sender come from the authenticated connection, never
+	// from the message body, so a client cannot post into another room or
+	// speak as somebody else.
 	msg["topic"] = topic
 
 	rawType, ok := msg["type"]
@@ -142,6 +147,16 @@ func poke(ctx context.Context, conn contracts.WSConnection, topic string) error 
 		return fmt.Errorf("invalid type field: %T", rawType)
 	}
 
+	if !events.IsClientOriginated(eventType) {
+		core.Logger.Warn("rejected client-originated event",
+			zap.Int("type", int(eventType)),
+			zap.String("remote", conn.RemoteAddr()),
+		)
+		return nil
+	}
+
+	stampSender(msg, userID, username)
+
 	event := events.NewEvent(eventType, msg)
 	if event == nil {
 		return fmt.Errorf("unknown event type: %d", eventType)
@@ -149,4 +164,18 @@ func poke(ctx context.Context, conn contracts.WSConnection, topic string) error 
 
 	core.Dispatch(event)
 	return nil
+}
+
+// stampSender overwrites any identity the client claimed with the one proven by
+// the auth cookie on the handshake.
+func stampSender(msg map[string]any, userID int64, username string) {
+	if username == "" {
+		return
+	}
+	body, ok := msg["msg"].(map[string]any)
+	if !ok {
+		return
+	}
+	body["username"] = username
+	body["user_id"] = userID
 }

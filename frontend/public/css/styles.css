@@ -16,6 +16,10 @@
   --link-primary: blue;
   --border-accent: #5eead4;
 
+  /* Typewriter face for words and clocks - the dossier voice of the game */
+  --stamp-font:
+    ui-monospace, 'SF Mono', 'Cascadia Mono', menlo, consolas, monospace;
+
   /* Optional feedback colors */
   --success: #22c55e;
   --warning: #facc15;
@@ -70,9 +74,8 @@ body {
 
 .btn-danger:hover {
   background: var(--secondary-coral-dark);
-  box-shadow: 0 0 10px rgb(255 0 0  / 80%);
+  box-shadow: 0 0 10px rgb(255 0 0 / 80%);
 }
-
 
 /* Feature cards - semi-transparent with teal borders */
 .feature-card {
@@ -308,4 +311,250 @@ html.light :root,
   --success: #22c55e;
   --warning: #facc15;
   --error: #ef4444;
+}
+
+/* ---------------------- GAME ---------------------- */
+
+/*
+ * The room borrows the language of a classified dossier: sealed folders that
+ * flip open, words that land like an ink stamp, and a countdown that bleeds
+ * from teal to coral as the discussion runs out.
+ */
+
+/* Phase panels. Only one is on screen at a time. */
+.phase[hidden] {
+  display: none;
+}
+
+.phase {
+  animation: fade-in-up 0.45s ease-out both;
+}
+
+/* --- The reveal card ------------------------------------------------- */
+
+.reveal {
+  @apply relative mx-auto w-full max-w-sm;
+
+  aspect-ratio: 3 / 4;
+  perspective: 1200px;
+}
+
+.reveal-inner {
+  @apply relative h-full w-full;
+
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.reveal.is-open .reveal-inner {
+  transform: rotateY(180deg);
+}
+
+.reveal-face {
+  @apply absolute inset-0 flex flex-col items-center justify-center rounded-2xl border-2 p-6 text-center;
+
+  backface-visibility: hidden;
+  background: var(--card-bg);
+  border-color: var(--border-accent);
+  backdrop-filter: blur(8px);
+}
+
+.reveal-front {
+  cursor: pointer;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgb(94 234 212 / 4%) 0 12px,
+      transparent 12px 24px
+    ),
+    var(--card-bg);
+}
+
+.reveal-front:hover {
+  border-color: var(--primary-teal);
+  box-shadow: 0 0 24px rgb(94 234 212 / 35%);
+}
+
+.reveal-back {
+  transform: rotateY(180deg);
+}
+
+.reveal.is-spy .reveal-back {
+  border-color: var(--secondary-coral);
+  box-shadow: 0 0 28px rgb(251 113 133 / 30%);
+}
+
+.reveal-label {
+  @apply text-xs font-bold uppercase tracking-[0.3em];
+
+  color: var(--text-secondary);
+}
+
+.reveal-word {
+  @apply mt-4 break-words text-4xl font-bold md:text-5xl;
+
+  font-family: var(--stamp-font);
+  color: var(--primary-teal);
+}
+
+.reveal.is-spy .reveal-word {
+  color: var(--secondary-coral);
+}
+
+.reveal.is-open .reveal-word {
+  animation: stamp-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both;
+}
+
+.reveal-seal {
+  @apply text-7xl;
+
+  animation: card-pulse 2.5s ease-in-out infinite;
+}
+
+/* The spy badge lands like a rubber stamp on the dossier. */
+.spy-stamp {
+  @apply mt-6 inline-block rounded-lg border-2 px-4 py-2 text-sm font-bold uppercase tracking-[0.2em];
+
+  color: var(--secondary-coral);
+  border-color: var(--secondary-coral);
+  transform: rotate(-6deg);
+  animation: stamp-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.7s both;
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+    filter: blur(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+/* --- Countdown ------------------------------------------------------- */
+
+.timer {
+  @apply relative mx-auto grid h-32 w-32 place-items-center rounded-full;
+
+  /* --progress is written by the page each second, 1 -> 0 */
+  background: conic-gradient(
+    var(--timer-color, var(--primary-teal)) calc(var(--progress, 1) * 360deg),
+    rgb(255 255 255 / 8%) 0
+  );
+}
+
+.timer::after {
+  @apply absolute rounded-full;
+
+  inset: 8px;
+  content: '';
+  background: var(--background-dark);
+}
+
+.timer-value {
+  @apply relative z-10 text-2xl font-bold tabular-nums;
+
+  font-family: var(--stamp-font);
+  color: var(--timer-color, var(--primary-teal));
+}
+
+.timer.is-urgent {
+  --timer-color: var(--secondary-coral);
+
+  animation: card-pulse 1s ease-in-out infinite;
+}
+
+/* --- Voting ---------------------------------------------------------- */
+
+.vote-option {
+  @apply flex w-full items-center justify-between rounded-xl border-2 px-4 py-3 text-left transition-all duration-200;
+
+  background: var(--card-bg);
+  border-color: var(--border-accent);
+  cursor: pointer;
+}
+
+.vote-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.vote-option:hover:not(:disabled) {
+  border-color: var(--secondary-coral);
+  transform: translateX(4px);
+}
+
+.vote-option.is-chosen {
+  border-color: var(--secondary-coral);
+  box-shadow: 0 0 18px rgb(251 113 133 / 35%);
+  opacity: 1;
+}
+
+/* --- Results --------------------------------------------------------- */
+
+/* Results arrive in sequence so the reveal has a beat to it. */
+.result-step {
+  animation: fade-in-up 0.5s ease-out both;
+}
+
+.result-step:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.result-step:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.result-step:nth-child(3) {
+  animation-delay: 0.45s;
+}
+
+.result-step:nth-child(4) {
+  animation-delay: 0.65s;
+}
+
+.player-row {
+  @apply flex items-center justify-between rounded-lg border p-3 transition-colors;
+
+  background: var(--card-bg);
+  border-color: var(--border-accent);
+}
+
+.player-row.is-spy {
+  border-color: var(--secondary-coral);
+}
+
+.score-pill {
+  @apply rounded-full px-3 py-1 text-sm font-bold tabular-nums;
+
+  font-family: var(--stamp-font);
+  background: rgb(94 234 212 / 12%);
+  color: var(--primary-teal);
+}
+
+.chat-bubble {
+  @apply rounded-lg px-3 py-2 text-sm;
+
+  background: rgb(255 255 255 / 6%);
+}
+
+.chat-bubble strong {
+  color: var(--primary-teal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-inner,
+  .phase,
+  .result-step,
+  .reveal.is-open .reveal-word,
+  .spy-stamp,
+  .reveal-seal,
+  .timer.is-urgent {
+    animation: none;
+    transition: none;
+  }
 }

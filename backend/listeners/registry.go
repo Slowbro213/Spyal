@@ -9,5 +9,10 @@ var ListenerRegistry = []contracts.NewListenerFunc {
 	NewGameEndListener,
 	NewGameListener,
 	NewLeftListener,
+	NewRoleListener,
+	NewRoundEndListener,
+	NewRoundStartListener,
 	NewUserJoinedListener,
+	NewVoteCastListener,
+	NewVoteStartListener,
 }

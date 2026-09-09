@@ -1,5 +1,6 @@
 import { remotePage } from './remote';
 import { roomPage } from './room';
+import { localPage } from './local';
 import { loginPage } from './login';
 import type { Page } from './types';
 
@@ -15,6 +16,7 @@ export const isCacheValid = (page: Page | undefined) => {
 
 const pages: Record<string, Page> = {
   '/create/remote': remotePage,
+  '/create/local': localPage,
   '/room/*': roomPage,
   '/login?*': loginPage
 };

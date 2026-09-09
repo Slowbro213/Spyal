@@ -9,14 +9,9 @@ type GameEndEvent struct {
 }
 
 func NewGameEndEvent(data map[string]any) contracts.Event {
-	eventData := map[string]any{
-		"type": Gameendevent,
-		"msg":  data,
-	}
-
 	return &GameEndEvent{
 		BaseEvent: BaseEvent{
-			Data: eventData,
+			Data: wrap(Gameendevent, data),
 		},
 	}
 }
@@ -27,9 +22,4 @@ func (ee *GameEndEvent) GetName() contracts.EventName {
 
 func (ee *GameEndEvent) Channel() string {
 	return "game"
-}
-
-func (ee *GameEndEvent) Topic() string {
-	v, _ := ee.Data["topic"].(string)
-	return v
 }

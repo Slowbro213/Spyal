@@ -100,6 +100,18 @@ func (gh *GameHandler) CreateRemoteGamePage(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+func (gh *GameHandler) CreateLocalGamePage(w http.ResponseWriter, r *http.Request) {
+	isFragment := pages.IsFragment(r)
+	props := map[string]any{"title": "Spyfall Shqip - Lojë Lokale"}
+	err := renderer.Render(w, isFragment, props,
+		pages.LayoutBase,
+		pages.PageLocal,
+	)
+	if err != nil {
+		gh.Log.Error("Error while rendering Create Local Game Page: ", zap.Error(err))
+	}
+}
+
 func (gh *GameHandler) CreateRemoteGame(w http.ResponseWriter, r *http.Request) {
 	var body requests.RemoteGameForm
 	rawBody, _ := io.ReadAll(r.Body)
@@ -166,7 +178,10 @@ func (gh *GameHandler) CreateRemoteGame(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	main, related, err := gh.wordRepo.RandomPair(ctx)
+	// A pair is reserved now only because the columns are NOT NULL; the engine
+	// draws the real pair when the host actually starts the round, so a room
+	// left open for an hour cannot leak a stale word.
+	pair, err := gh.wordRepo.RandomPair(ctx, nil)
 
 	if err != nil {
 		gh.Log.Error("failed to retrieve words from db", zap.Error(err))
@@ -176,8 +191,8 @@ func (gh *GameHandler) CreateRemoteGame(w http.ResponseWriter, r *http.Request) 
 
 	firstRound := &models.Round{
 		GameID:  newGame.ID,
-		Word:    main.ID,
-		SpyWord: related.ID,
+		Word:    pair.MainID,
+		SpyWord: pair.RelatedID,
 	}
 
 	if err = gh.roundRepo.Create(ctx, firstRound); err != nil {

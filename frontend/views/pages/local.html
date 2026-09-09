@@ -1,0 +1,197 @@
+{{ define "title" }}Spyfall Shqip - Lojë Lokale{{ end }} {{ define "content" }}
+<section class="hero pb-6">
+  <div class="container mx-auto px-4 text-center">
+    <span class="hero-emoji text-4xl md:text-5xl">📱</span>
+    <h1 class="hero-text mt-4 min-h-20">Lojë Lokale</h1>
+    <p
+      class="mt-2 text-lg max-w-2xl mx-auto"
+      style="color: var(--text-secondary)"
+    >
+      Një pajisje, të gjithë lojtarët. Kaloni telefonin nga dora në dorë.
+    </p>
+  </div>
+</section>
+
+<section id="local-game" class="container mx-auto px-4 pt-0 pb-16">
+  <div class="max-w-2xl mx-auto">
+    <!-- Phase: setup -->
+    <div class="feature-card p-6 phase" id="local-setup">
+      <h2 class="text-2xl font-bold mb-4">Lojtarët</h2>
+
+      <div id="local-players" class="space-y-2 mb-4"></div>
+
+      <div class="flex gap-2 mb-6">
+        <label class="sr-only" for="local-name">Emri i lojtarit</label>
+        <input
+          type="text"
+          id="local-name"
+          maxlength="24"
+          placeholder="Emri i lojtarit"
+          class="flex-grow px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)]"
+          style="background: var(--card-bg)"
+        />
+        <button type="button" id="local-add" class="btn-primary px-4 py-2">
+          Shto
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div>
+          <label
+            class="block text-sm font-semibold mb-1"
+            style="color: var(--text-secondary)"
+            for="local-spies"
+            >Numri i spiunëve</label
+          >
+          <select
+            id="local-spies"
+            class="w-full px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)]"
+            style="background: var(--card-bg)"
+          >
+            <option value="1" selected>1 spiun</option>
+            <option value="2">2 spiunë</option>
+          </select>
+        </div>
+        <div>
+          <label
+            class="block text-sm font-semibold mb-1"
+            style="color: var(--text-secondary)"
+            for="local-duration"
+            >Kohëzgjatja</label
+          >
+          <select
+            id="local-duration"
+            class="w-full px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)]"
+            style="background: var(--card-bg)"
+          >
+            <option value="180">3 minuta</option>
+            <option value="300" selected>5 minuta</option>
+            <option value="480">8 minuta</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" id="local-start" class="btn-secondary w-full">
+        🚀 Fillo Lojën
+      </button>
+      <p
+        class="mt-3 text-center text-sm"
+        id="local-hint"
+        style="color: var(--text-secondary)"
+      >
+        Duhen të paktën 3 lojtarë.
+      </p>
+    </div>
+
+    <!-- Phase: passing the device around -->
+    <div class="feature-card p-6 phase" id="local-pass" hidden>
+      <p class="reveal-label text-center">Kalo pajisjen te</p>
+      <h2 class="text-3xl font-bold text-center mt-2 mb-6" id="local-turn">
+        —
+      </h2>
+
+      <div class="reveal" id="local-reveal">
+        <div class="reveal-inner">
+          <div
+            class="reveal-face reveal-front"
+            id="local-reveal-front"
+            role="button"
+            tabindex="0"
+          >
+            <span class="reveal-seal">🗂️</span>
+            <p class="reveal-label mt-6">Dosje e klasifikuar</p>
+            <p class="mt-3 text-lg font-semibold">Prek për të parë fjalën</p>
+            <p class="mt-2 text-xs" style="color: var(--text-secondary)">
+              Sigurohu që askush tjetër nuk po shikon.
+            </p>
+          </div>
+          <div class="reveal-face reveal-back">
+            <p class="reveal-label">Fjala jote</p>
+            <p class="reveal-word" id="reveal-word">—</p>
+            <p class="spy-stamp" id="spy-stamp" hidden>🕵️ Ti je spiuni</p>
+            <p
+              class="mt-4 text-xs px-2"
+              id="reveal-note"
+              style="color: var(--text-secondary)"
+            ></p>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="local-next-player"
+        class="btn-primary w-full mt-8"
+      >
+        E pashë — mbuloje
+      </button>
+    </div>
+
+    <!-- Phase: discussion -->
+    <div class="feature-card p-6 phase" id="local-round" hidden>
+      <h2 class="text-2xl font-bold text-center mb-6">Diskutoni!</h2>
+      <div class="flex flex-col items-center gap-3">
+        <div class="timer" id="local-timer">
+          <span class="timer-value" id="local-timer-value">--:--</span>
+        </div>
+        <p class="text-sm text-center" style="color: var(--text-secondary)">
+          Bëni pyetje njëri-tjetrit. Mos e thoni fjalën!
+        </p>
+      </div>
+      <button
+        type="button"
+        id="local-to-vote"
+        class="btn-secondary w-full mt-8"
+      >
+        Kalo te votimi
+      </button>
+    </div>
+
+    <!-- Phase: voting -->
+    <div class="feature-card p-6 phase" id="local-vote" hidden>
+      <h2 class="text-2xl font-bold text-center mb-2">Kush është spiuni?</h2>
+      <p class="text-center mb-6" style="color: var(--text-secondary)">
+        Vendosni së bashku dhe prekni emrin e të akuzuarit.
+      </p>
+      <div id="local-vote-list" class="space-y-3"></div>
+    </div>
+
+    <!-- Phase: results -->
+    <div class="feature-card p-6 phase" id="local-results" hidden>
+      <div class="result-step text-center">
+        <p class="reveal-label">Fjala ishte</p>
+        <p class="reveal-word" id="local-result-word">—</p>
+        <p class="mt-2 text-sm" style="color: var(--text-secondary)">
+          Spiuni kishte:
+          <span
+            class="font-mono font-semibold"
+            style="color: var(--secondary-coral)"
+            id="local-result-spy-word"
+            >—</span
+          >
+        </p>
+      </div>
+
+      <div class="result-step text-center mt-8">
+        <h2 class="text-2xl font-bold" id="local-result-headline">—</h2>
+        <p
+          class="mt-2"
+          id="local-result-detail"
+          style="color: var(--text-secondary)"
+        ></p>
+      </div>
+
+      <div class="result-step mt-8">
+        <h3 class="font-bold mb-3 text-lg text-center">Pikët</h3>
+        <div id="local-scoreboard" class="space-y-2"></div>
+      </div>
+
+      <div class="result-step mt-8">
+        <button type="button" id="local-again" class="btn-secondary w-full">
+          🔄 Raundi tjetër
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}

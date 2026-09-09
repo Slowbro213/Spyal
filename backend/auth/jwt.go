@@ -15,26 +15,28 @@ import (
 )
 
 const (
-	TokenTTL = 60*60
+	TokenTTL = 60 * 60
 )
 
-//nolint
+//nolint:gochecknoglobals // process-wide signing key, set once at init
 var tokenSecret []byte
 
 type ctxKey string
 
 const usernameKey ctxKey = "username"
 
-//nolint
+//nolint:gochecknoinits // the signing key must exist before any handler runs
 func init() {
 	secret := os.Getenv("TOKEN_SECRET")
-	fmt.Println("secret is : "+secret)
 	if secret != "" {
 		tokenSecret = []byte(secret)
 		return
 	}
 
-	fmt.Println("secret env is empty")
+	// No secret configured: generate an ephemeral one. Every restart then
+	// invalidates existing sessions, which is fine for local development but
+	// means TOKEN_SECRET must be set in production.
+	log.Println("TOKEN_SECRET not set; generating an ephemeral signing key")
 	tokenLength := 32
 	b := make([]byte, tokenLength)
 	if _, err := rand.Read(b); err != nil {
@@ -43,7 +45,7 @@ func init() {
 	tokenSecret = []byte(base64.RawURLEncoding.EncodeToString(b))
 }
 
-func CreateToken(id int64 ,username string, ttl time.Duration) string {
+func CreateToken(id int64, username string, ttl time.Duration) string {
 	exp := time.Now().Add(ttl).Unix()
 	payload := fmt.Sprintf("%s.%d.%d", username, id, exp)
 
@@ -60,7 +62,6 @@ func VerifyToken(token string) (int, string, bool) {
 	if len(parts) != tokenLength {
 		return -1, "", false
 	}
-
 
 	payloadBytes, err := base64.RawURLEncoding.DecodeString(parts[0])
 	if err != nil {

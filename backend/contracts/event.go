@@ -1,4 +1,4 @@
-package contracts 
+package contracts
 
 type Event interface {
 	GetName() EventName

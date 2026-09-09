@@ -1,9 +1,9 @@
 package pages
 
 import (
+	"errors"
 	"net/http"
 	"os"
-	"errors"
 )
 
 //nolint:gochecknoglobals
@@ -11,15 +11,15 @@ var (
 	LayoutBase  string
 	LayoutEmpty string
 
-	PageCreate  string
-	PageRemote  string
-	PageLocal   string
-	PageHome    string
-	PageLogin    string
-	PageGames   string
-	PageRoom    string
+	PageCreate string
+	PageRemote string
+	PageLocal  string
+	PageHome   string
+	PageLogin  string
+	PageGames  string
+	PageRoom   string
 
-	CompRoom    string
+	CompRoom string
 )
 
 func Init() error {
@@ -41,11 +41,10 @@ func Init() error {
 
 	CompRoom = viewsDir + "components/room.html"
 
-
 	return nil
 }
 
-func getenv(key string) (string,error) {
+func getenv(key string) (string, error) {
 	if val := os.Getenv(key); val != "" {
 		return val, nil
 	}

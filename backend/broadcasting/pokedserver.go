@@ -34,9 +34,7 @@ type PokedServer struct {
 	EmitEvent func(map[string]any) contracts.Event
 }
 
-
-
-//nolint
+//nolint:funlen,cyclop // one linear connection lifecycle; splitting it obscures the flow
 func (ps *PokedServer) StartWSServer(w http.ResponseWriter, r *http.Request) {
 	host := os.Getenv("HOST")
 	port := os.Getenv("PORT")

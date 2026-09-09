@@ -2,9 +2,10 @@ import { expect, test, describe } from 'bun:test';
 import { safeNext } from '../safeNext';
 
 // safeNext resolves against window.location.origin.
-(globalThis as unknown as { window: { location: { origin: string } } }).window = {
-  location: { origin: 'https://spyal.example' },
-};
+(globalThis as unknown as { window: { location: { origin: string } } }).window =
+  {
+    location: { origin: 'https://spyal.example' },
+  };
 
 describe('safeNext', () => {
   test('keeps in-app paths', () => {

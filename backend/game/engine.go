@@ -6,8 +6,9 @@ package game
 
 import (
 	"context"
+	cryptorand "crypto/rand"
 	"errors"
-	"math/rand/v2"
+	"math/big"
 	"sync"
 	"time"
 
@@ -25,6 +26,12 @@ var (
 	ErrWrongPhase   = errors.New("loja nuk është në fazën e duhur")
 	ErrRoomNotFound = errors.New("dhoma nuk u gjet")
 	ErrSelfVote     = errors.New("nuk mund të votosh veten")
+)
+
+// Payload keys shared by every event this engine dispatches.
+const (
+	keyTopic   = "topic"
+	keyRoundID = "round_id"
 )
 
 type Engine struct {
@@ -109,91 +116,6 @@ func (e *Engine) Start(ctx context.Context, roomID string, userID int64, duratio
 	return e.deal(ctx, snap, duration)
 }
 
-// deal picks the words, chooses the spies and tells each player privately.
-func (e *Engine) deal(ctx context.Context, snap *Snapshot, duration time.Duration) error {
-	pair, err := e.words.RandomPair(ctx, []int64{snap.Round.Word, snap.Round.SpyWord})
-	if err != nil {
-		return err
-	}
-
-	if duration <= 0 {
-		duration = time.Duration(models.DefaultRoundSeconds) * time.Second
-	}
-
-	spyIDs := pickSpies(snap.Players, snap.Game.SpyNumber)
-	endsAt := time.Now().UTC().Add(duration)
-
-	if err := e.rounds.SetWords(ctx, snap.Round.ID, pair.MainID, pair.RelatedID); err != nil {
-		return err
-	}
-	if err := e.rounds.Start(ctx, snap.Round.ID, spyIDs, duration, endsAt); err != nil {
-		return err
-	}
-
-	roomID := snap.Game.RoomID
-	core.Dispatch(events.NewRoundStartEvent(map[string]any{
-		"topic":        roomID,
-		"round_id":     snap.Round.ID,
-		"round_number": snap.Round.RoundNumber,
-		"ends_at":      endsAt.UnixMilli(),
-		"duration":     int(duration.Seconds()),
-		"spy_count":    len(spyIDs),
-		"players":      publicPlayers(snap.Players),
-	}))
-
-	// Each player learns their own word and nothing about anyone else's.
-	for _, p := range snap.Players {
-		isSpy := contains(spyIDs, p.UserID)
-		word := pair.MainWord
-		if isSpy {
-			word = pair.RelatedWord
-		}
-		core.Dispatch(events.NewRoleEvent(map[string]any{
-			"topic":    roomID,
-			"to":       []int64{p.UserID},
-			"round_id": snap.Round.ID,
-			"word":     word,
-			"is_spy":   isSpy,
-		}))
-	}
-
-	e.schedule(snap.Round.ID, duration, func() {
-		e.beginVoting(context.Background(), roomID, snap.Round.ID)
-	})
-
-	return nil
-}
-
-// beginVoting closes discussion and opens the ballot.
-func (e *Engine) beginVoting(ctx context.Context, roomID string, roundID int64) {
-	unlock := e.lock(roundID)
-	defer unlock()
-
-	round, players, ok := e.reload(ctx, roomID, roundID)
-	if !ok || round.Status != models.RoundInProgress {
-		return
-	}
-
-	voteWindow := time.Duration(models.VoteSeconds) * time.Second
-	voteEndsAt := time.Now().UTC().Add(voteWindow)
-
-	if err := e.rounds.BeginVoting(ctx, roundID, voteEndsAt); err != nil {
-		e.log.Error("failed to open voting", zap.Error(err))
-		return
-	}
-
-	core.Dispatch(events.NewVoteStartEvent(map[string]any{
-		"topic":    roomID,
-		"round_id": roundID,
-		"ends_at":  voteEndsAt.UnixMilli(),
-		"players":  publicPlayers(players),
-	}))
-
-	e.schedule(roundID, voteWindow, func() {
-		e.finish(context.Background(), roomID, roundID)
-	})
-}
-
 // Vote records an accusation and ends the round early once everyone has voted.
 func (e *Engine) Vote(ctx context.Context, roomID string, voterID, suspectID int64) error {
 	if voterID == suspectID {
@@ -218,8 +140,8 @@ func (e *Engine) Vote(ctx context.Context, roomID string, voterID, suspectID int
 	}
 
 	core.Dispatch(events.NewVoteCastEvent(map[string]any{
-		"topic":    roomID,
-		"round_id": snap.Round.ID,
+		keyTopic:   roomID,
+		keyRoundID: snap.Round.ID,
 		"voted":    len(votes),
 		"total":    len(snap.Players),
 	}))
@@ -229,61 +151,6 @@ func (e *Engine) Vote(ctx context.Context, roomID string, voterID, suspectID int
 	}
 
 	return nil
-}
-
-// finish tallies the ballot, scores it and reveals everything.
-func (e *Engine) finish(ctx context.Context, roomID string, roundID int64) {
-	unlock := e.lock(roundID)
-	defer unlock()
-
-	round, players, ok := e.reload(ctx, roomID, roundID)
-	if !ok || round.Status != models.RoundVoting {
-		return
-	}
-
-	e.cancel(roundID)
-
-	votes, err := e.rounds.GetVotes(ctx, roundID)
-	if err != nil {
-		e.log.Error("failed to read votes", zap.Error(err))
-		return
-	}
-
-	accused, tied := tally(votes)
-	spies := spyIDsOf(players)
-	caught := !tied && accused != 0 && contains(spies, accused)
-
-	points := score(players, votes, spies, caught)
-	if err := e.rounds.AddScores(ctx, roundID, points); err != nil {
-		e.log.Error("failed to score round", zap.Error(err))
-	}
-	if err := e.rounds.Finish(ctx, roundID); err != nil {
-		e.log.Error("failed to finish round", zap.Error(err))
-		return
-	}
-
-	word, spyWord := e.wordsOf(ctx, round)
-
-	// Re-read so the scoreboard we publish includes this round's points.
-	final, err := e.rounds.GetPlayers(ctx, roundID)
-	if err != nil {
-		final = players
-	}
-
-	core.Dispatch(events.NewRoundEndEvent(map[string]any{
-		"topic":      roomID,
-		"round_id":   roundID,
-		"word":       word,
-		"spy_word":   spyWord,
-		"spies":      spies,
-		"accused":    accused,
-		"tied":       tied,
-		"spy_caught": caught,
-		"votes":      votes,
-		"scoreboard": scoreboard(final),
-	}))
-
-	e.forget(roundID)
 }
 
 // Next opens a fresh round for the same room, carrying the scoreboard forward.
@@ -335,7 +202,7 @@ func (e *Engine) Next(ctx context.Context, roomID string, userID int64, duration
 // reloads has no way back to it; this lets the room page hand it straight back
 // on hydration. It only ever resolves the caller's own word - the other side of
 // the pair is never loaded, so there is nothing to leak.
-func (e *Engine) Role(ctx context.Context, snap *Snapshot, userID int64) (word string, isSpy bool, ok bool) {
+func (e *Engine) Role(ctx context.Context, snap *Snapshot, userID int64) (string, bool, bool) {
 	if snap.Round.Status != models.RoundInProgress && snap.Round.Status != models.RoundVoting {
 		return "", false, false
 	}
@@ -363,6 +230,146 @@ func (e *Engine) Role(ctx context.Context, snap *Snapshot, userID int64) (word s
 	}
 
 	return w.Word, me.IsSpy, true
+}
+
+// deal picks the words, chooses the spies and tells each player privately.
+func (e *Engine) deal(ctx context.Context, snap *Snapshot, duration time.Duration) error {
+	pair, err := e.words.RandomPair(ctx, []int64{snap.Round.Word, snap.Round.SpyWord})
+	if err != nil {
+		return err
+	}
+
+	if duration <= 0 {
+		duration = time.Duration(models.DefaultRoundSeconds) * time.Second
+	}
+
+	spyIDs := pickSpies(snap.Players, snap.Game.SpyNumber)
+	endsAt := time.Now().UTC().Add(duration)
+
+	if err := e.rounds.SetWords(ctx, snap.Round.ID, pair.MainID, pair.RelatedID); err != nil {
+		return err
+	}
+	if err := e.rounds.Start(ctx, snap.Round.ID, spyIDs, duration, endsAt); err != nil {
+		return err
+	}
+
+	roomID := snap.Game.RoomID
+	core.Dispatch(events.NewRoundStartEvent(map[string]any{
+		keyTopic:       roomID,
+		keyRoundID:     snap.Round.ID,
+		"round_number": snap.Round.RoundNumber,
+		"ends_at":      endsAt.UnixMilli(),
+		"duration":     int(duration.Seconds()),
+		"spy_count":    len(spyIDs),
+		"players":      publicPlayers(snap.Players),
+	}))
+
+	// Each player learns their own word and nothing about anyone else's.
+	for _, p := range snap.Players {
+		isSpy := contains(spyIDs, p.UserID)
+		word := pair.MainWord
+		if isSpy {
+			word = pair.RelatedWord
+		}
+		core.Dispatch(events.NewRoleEvent(map[string]any{
+			keyTopic:   roomID,
+			"to":       []int64{p.UserID},
+			keyRoundID: snap.Round.ID,
+			"word":     word,
+			"is_spy":   isSpy,
+		}))
+	}
+
+	e.schedule(snap.Round.ID, duration, func() {
+		e.beginVoting(context.Background(), roomID, snap.Round.ID)
+	})
+
+	return nil
+}
+
+// beginVoting closes discussion and opens the ballot.
+func (e *Engine) beginVoting(ctx context.Context, roomID string, roundID int64) {
+	unlock := e.lock(roundID)
+	defer unlock()
+
+	round, players, ok := e.reload(ctx, roomID, roundID)
+	if !ok || round.Status != models.RoundInProgress {
+		return
+	}
+
+	voteWindow := time.Duration(models.VoteSeconds) * time.Second
+	voteEndsAt := time.Now().UTC().Add(voteWindow)
+
+	if err := e.rounds.BeginVoting(ctx, roundID, voteEndsAt); err != nil {
+		e.log.Error("failed to open voting", zap.Error(err))
+		return
+	}
+
+	core.Dispatch(events.NewVoteStartEvent(map[string]any{
+		keyTopic:   roomID,
+		keyRoundID: roundID,
+		"ends_at":  voteEndsAt.UnixMilli(),
+		"players":  publicPlayers(players),
+	}))
+
+	e.schedule(roundID, voteWindow, func() {
+		e.finish(context.Background(), roomID, roundID)
+	})
+}
+
+// finish tallies the ballot, scores it and reveals everything.
+func (e *Engine) finish(ctx context.Context, roomID string, roundID int64) {
+	unlock := e.lock(roundID)
+	defer unlock()
+
+	round, players, ok := e.reload(ctx, roomID, roundID)
+	if !ok || round.Status != models.RoundVoting {
+		return
+	}
+
+	e.cancel(roundID)
+
+	votes, err := e.rounds.GetVotes(ctx, roundID)
+	if err != nil {
+		e.log.Error("failed to read votes", zap.Error(err))
+		return
+	}
+
+	accused, tied := tally(votes)
+	spies := spyIDsOf(players)
+	caught := !tied && accused != 0 && contains(spies, accused)
+
+	points := score(players, votes, spies, caught)
+	if err := e.rounds.AddScores(ctx, roundID, points); err != nil {
+		e.log.Error("failed to score round", zap.Error(err))
+	}
+	if err := e.rounds.Finish(ctx, roundID); err != nil {
+		e.log.Error("failed to finish round", zap.Error(err))
+		return
+	}
+
+	word, spyWord := e.wordsOf(ctx, round)
+
+	// Re-read so the scoreboard we publish includes this round's points.
+	final, err := e.rounds.GetPlayers(ctx, roundID)
+	if err != nil {
+		final = players
+	}
+
+	core.Dispatch(events.NewRoundEndEvent(map[string]any{
+		keyTopic:     roomID,
+		keyRoundID:   roundID,
+		"word":       word,
+		"spy_word":   spyWord,
+		"spies":      spies,
+		"accused":    accused,
+		"tied":       tied,
+		"spy_caught": caught,
+		"votes":      votes,
+		"scoreboard": scoreboard(final),
+	}))
+
+	e.forget(roundID)
 }
 
 func (e *Engine) wordsOf(ctx context.Context, round *models.Round) (string, string) {
@@ -433,10 +440,14 @@ func (e *Engine) forget(roundID int64) {
 
 // --- rules ------------------------------------------------------------------
 
+// minNonSpies is how many ordinary players a round must keep: with fewer than
+// two there is nobody to compare answers between.
+const minNonSpies = 2
+
 // pickSpies chooses the spies at random, always leaving at least two ordinary
 // players so there is somebody to compare answers with.
 func pickSpies(players []*models.RoundPlayer, want int) []int64 {
-	maxSpies := len(players) - 2
+	maxSpies := len(players) - minNonSpies
 	if maxSpies < 1 {
 		maxSpies = 1
 	}
@@ -451,14 +462,29 @@ func pickSpies(players []*models.RoundPlayer, want int) []int64 {
 	for i, p := range players {
 		ids[i] = p.UserID
 	}
-	rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	shuffle(ids)
 
 	return ids[:want]
 }
 
+// shuffle is a Fisher-Yates over crypto/rand. Who the spy is decides the round,
+// so it must not be predictable from a seed that a player could guess.
+func shuffle(ids []int64) {
+	for i := len(ids) - 1; i > 0; i-- {
+		n, err := cryptorand.Int(cryptorand.Reader, big.NewInt(int64(i+1)))
+		if err != nil {
+			// crypto/rand does not fail in practice; leaving the tail
+			// unshuffled is safer than falling back to a weak source.
+			return
+		}
+		j := n.Int64()
+		ids[i], ids[j] = ids[j], ids[i]
+	}
+}
+
 // tally returns the most-accused player, and whether the top spot was a tie.
 // A tie means nobody is caught - the spies get away with it.
-func tally(votes []models.Vote) (accused int64, tied bool) {
+func tally(votes []models.Vote) (int64, bool) {
 	if len(votes) == 0 {
 		return 0, true
 	}
@@ -468,7 +494,11 @@ func tally(votes []models.Vote) (accused int64, tied bool) {
 		counts[v.SuspectID]++
 	}
 
-	best := 0
+	var (
+		accused int64
+		tied    bool
+		best    int
+	)
 	for id, n := range counts {
 		switch {
 		case n > best:

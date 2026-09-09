@@ -14,7 +14,8 @@ export function safeNext(raw: string | null | undefined): string {
     // scheme-relative target land on a different origin, which is easy to spot.
     const url = new URL(raw, window.location.origin);
     if (url.origin !== window.location.origin) return '/';
-    if (!url.pathname.startsWith('/') || url.pathname.startsWith('//')) return '/';
+    if (!url.pathname.startsWith('/') || url.pathname.startsWith('//'))
+      return '/';
     return url.pathname + url.search;
   } catch {
     return '/';

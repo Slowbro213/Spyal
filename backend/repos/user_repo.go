@@ -49,16 +49,10 @@ func (r *userRepo) Create(ctx context.Context, u *models.User) error {
 	return nil
 }
 
+// GetByUsername is the login lookup, so it deliberately bypasses the cache: it
+// is the one caller that needs the password hash, and a hash is not something
+// worth copying into a shared cache to save a single query per sign-in.
 func (r *userRepo) GetByUsername(ctx context.Context, username string) (*models.User, error) {
-	key := "user_" + username
-
-	if cached, err := cache.Get(ctx, key); err == nil && cached != "" {
-		var u models.User
-		if jsonErr := json.Unmarshal([]byte(cached), &u); jsonErr == nil {
-			return &u, nil
-		}
-	}
-
 	var u models.User
 	err := sqlx.GetContext(ctx, r.db, &u,
 		`SELECT id, username, password FROM users WHERE username=$1`, username)
@@ -68,9 +62,6 @@ func (r *userRepo) GetByUsername(ctx context.Context, username string) (*models.
 		}
 		return nil, fmt.Errorf("get by username: %w", err)
 	}
-
-	data, _ := json.Marshal(u)
-	_ = cache.Set(ctx, key, string(data), time.Hour)
 
 	return &u, nil
 }

@@ -59,7 +59,7 @@ export const client = {
       let status = res.status;
 
       if (status === 0) {
-        msg = "Ju duhet Te Logoheni";
+        msg = 'Ju duhet Te Logoheni';
         status = 401;
       }
 
@@ -72,7 +72,9 @@ export const client = {
     }
 
     // Default: parse as JSON (if not 204 or 303)
-    return (res.status === 204 || res.status === 303) ? (undefined as T) : await res.json();
+    return res.status === 204 || res.status === 303
+      ? (undefined as T)
+      : await res.json();
   },
 
   get<T = unknown>(url: Api_Route, opts?: FetchOptions) {

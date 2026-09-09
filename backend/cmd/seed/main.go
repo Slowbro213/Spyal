@@ -2,7 +2,7 @@ package main
 
 import (
 	"embed"
-	"io/fs"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -21,63 +21,47 @@ const seedsTable = `CREATE TABLE IF NOT EXISTS _seeds_applied (
 )`
 
 func main() {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		log.Fatal("DATABASE_URL not set")
-	}
-
-	database, err := db.Connect(db.Config{DSN: dsn})
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer database.Close()
-
-	if err := seed(database.DB); err != nil {
+	// All the work happens in run() so that deferred cleanup actually executes;
+	// log.Fatal in main would skip every pending defer.
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
 	log.Println("Seeding complete")
 }
 
-func seed(db *sqlx.DB) error {
-	if _,err := db.Exec(seedsTable); err != nil {
-		return err
+func run() error {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		return errors.New("DATABASE_URL not set")
 	}
 
-	// already applied
-	applied := make(map[string]bool)
-	var names []string
-	if err := db.Select(&names, `SELECT name FROM _seeds_applied`); err == nil {
-		for _, n := range names {
-			applied[n] = true
-		}
-	}
-
-	// list embedded seed files
-	entries, err := seedsFS.ReadDir("seeds")
+	database, err := db.Connect(db.Config{DSN: dsn})
 	if err != nil {
 		return err
 	}
-	var toRun []fs.DirEntry
-	for _, e := range entries {
-		if filepath.Ext(e.Name()) == ".sql" {
-			toRun = append(toRun, e)
-		}
-	}
-	sort.Slice(toRun, func(i, j int) bool {
-		return toRun[i].Name() < toRun[j].Name()
-	})
+	defer database.Close()
 
-	for _, e := range toRun {
-		name := e.Name()
-		if applied[name] {
-			continue
-		}
+	return seed(database.DB)
+}
+
+func seed(db *sqlx.DB) error {
+	if _, err := db.Exec(seedsTable); err != nil {
+		return err
+	}
+
+	toRun, err := pending(db)
+	if err != nil {
+		return err
+	}
+
+	for _, name := range toRun {
 		log.Printf("applying seed %s", name)
 
 		sqlBytes, err := seedsFS.ReadFile(filepath.Join("seeds", name))
 		if err != nil {
 			return err
 		}
+
 		if _, err := db.Exec(string(sqlBytes)); err != nil {
 			return err
 		}
@@ -86,4 +70,31 @@ func seed(db *sqlx.DB) error {
 		}
 	}
 	return nil
+}
+
+// pending lists the embedded seed files that have not been applied yet, in
+// filename order.
+func pending(db *sqlx.DB) ([]string, error) {
+	applied := make(map[string]bool)
+	var names []string
+	if err := db.Select(&names, `SELECT name FROM _seeds_applied`); err == nil {
+		for _, n := range names {
+			applied[n] = true
+		}
+	}
+
+	entries, err := seedsFS.ReadDir("seeds")
+	if err != nil {
+		return nil, err
+	}
+
+	var toRun []string
+	for _, e := range entries {
+		name := e.Name()
+		if filepath.Ext(name) == ".sql" && !applied[name] {
+			toRun = append(toRun, name)
+		}
+	}
+	sort.Strings(toRun)
+	return toRun, nil
 }

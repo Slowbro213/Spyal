@@ -37,6 +37,8 @@ func NewLogger() (*zap.Logger, error) {
 }
 
 func openLogFile(path string) (zapcore.WriteSyncer, error) {
+	//nolint:gosec // G703/G304: the log path is operator configuration (LOG_FILE), not user input.
+	// #nosec G703 G304 -- LOG_FILE is operator configuration, not user input.
 	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, logFileMode)
 	if err != nil {
 		return nil, err

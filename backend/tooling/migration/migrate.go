@@ -3,7 +3,6 @@ package migration
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -64,27 +63,12 @@ func Migrate(migrationsPath, databaseURL string) error {
 		log.Printf("DEBUG: migrate Version() returned error: %v\n", verr)
 	}
 
-	// Also log the files in source dir recursively (useful if migrationsPath is actually a file or empty)
-	err = filepath.WalkDir(absPath, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if !d.IsDir() {
-			rel, _ := filepath.Rel(absPath, path)
-			log.Printf("DEBUG: found source file: %s\n", rel)
-		}
-		return nil
-	})
-	if err != nil {
-		log.Printf("DEBUG: walk error: %v\n", err)
-	}
-
 	return nil
 }
 
 func Rollback(migrationsPath, databaseURL string, steps int) error {
 	m, err := migrate.New(
-		"file://" + migrationsPath,
+		"file://"+migrationsPath,
 		databaseURL,
 	)
 	if err != nil {

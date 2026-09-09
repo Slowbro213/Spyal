@@ -31,6 +31,8 @@ func BrotliStatic(dir string) http.Handler {
 
 		path, ok := resolveUnder(root, r.URL.Path)
 		if !ok {
+			//nolint:gosec // G706: %q escapes newlines, so the path cannot forge log lines.
+			// #nosec G706 -- %q escapes newlines, and the path was already rejected.
 			log.Printf("static: rejected path outside root: %q", r.URL.Path)
 			http.Error(w, "Invalid file name", http.StatusBadRequest)
 			return

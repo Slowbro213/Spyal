@@ -23,7 +23,7 @@ func (ee *RoleEvent) GetName() contracts.EventName {
 }
 
 func (ee *RoleEvent) Channel() string {
-	return "game"
+	return ChannelGame
 }
 
 func (ee *RoleEvent) Recipients() []int64 {

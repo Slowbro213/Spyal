@@ -6,13 +6,12 @@ import (
 	"golang.org/x/text/language"
 	"os"
 	"path/filepath"
+	"spyal/tooling/utils"
 	"strings"
 	"text/template"
-	"spyal/tooling/utils"
 )
 
 const dirPerm = 0o755 // replaces magic number 0755
-
 
 type templateData struct {
 	EnumNames []string
@@ -74,6 +73,7 @@ func GenerateEventTypes(dir string, events []string) error {
 
 func generateGoRegistry(dir string, data templateData) error {
 	goFile := filepath.Join(dir, "registry.go")
+	// #nosec G304 -- build-time code generator; the path is derived from a package directory.
 	f, err := os.Create(goFile)
 	if err != nil {
 		return err
@@ -117,6 +117,7 @@ func generateTSTypes(data templateData) error {
 		return err
 	}
 
+	// #nosec G304 -- build-time code generator; the path is a fixed location in the repo.
 	tf, err := os.Create(tsFile)
 	if err != nil {
 		return err
@@ -132,7 +133,7 @@ export enum EventName {
     EventNameCount = {{ len .EnumNames }}
 }
 
-export type EventData = { [key: string]: any };
+export type EventData = { [key: string]: unknown };
 
 export interface Event {
     name: EventName;

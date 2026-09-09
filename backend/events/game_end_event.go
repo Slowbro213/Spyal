@@ -21,5 +21,5 @@ func (ee *GameEndEvent) GetName() contracts.EventName {
 }
 
 func (ee *GameEndEvent) Channel() string {
-	return "game"
+	return ChannelGame
 }

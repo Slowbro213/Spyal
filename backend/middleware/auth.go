@@ -6,10 +6,10 @@ import (
 	"net/url"
 
 	"spyal/auth"
+	"spyal/core"
 	"spyal/pkg/utils/redirect"
 )
 
-//nolint
 func AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rawToken := ""
@@ -27,8 +27,8 @@ func AuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), "username", username)
-		ctx = context.WithValue(ctx, "id", int64(id))
+		ctx := context.WithValue(r.Context(), core.CtxUsername, username)
+		ctx = context.WithValue(ctx, core.CtxUserID, int64(id))
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

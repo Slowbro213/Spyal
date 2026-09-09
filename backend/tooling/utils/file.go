@@ -1,11 +1,11 @@
 package utils
 
 import (
+	"bufio"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
-	"bufio"
 )
 
 //gosec:disable

@@ -40,8 +40,12 @@ export class SmartLink extends HTMLElement {
       } else {
         loadPage(location);
       }
-    } catch (err) {
-      serveErrorPage(Severity.normal, "Akses i Pa Autorizuar", "Ti nuk ke akses ne kete faqe!");
+    } catch {
+      serveErrorPage(
+        Severity.normal,
+        'Akses i Pa Autorizuar',
+        'Ti nuk ke akses ne kete faqe!'
+      );
     }
   }
 }

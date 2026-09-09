@@ -16,37 +16,41 @@ const fallback = "/"
 // "//evil.com" and "/\evil.com" as scheme-relative URLs and will follow them
 // straight off the site.
 func Safe(raw string) string {
-	if raw == "" {
+	if !plausible(raw) {
 		return fallback
+	}
+
+	u, err := url.Parse(raw)
+	if err != nil || !local(u) {
+		return fallback
+	}
+
+	return u.RequestURI()
+}
+
+// plausible rejects raw strings that cannot be a safe local path whatever they
+// parse to.
+func plausible(raw string) bool {
+	if raw == "" {
+		return false
 	}
 
 	// Several browsers normalise backslashes to forward slashes, which turns
 	// "/\evil.com" into a scheme-relative URL. Refuse them outright.
 	if strings.Contains(raw, `\`) {
-		return fallback
+		return false
 	}
 
 	// Control characters can split a Location header, or be stripped by the
 	// browser to reveal a different target than the one that was validated.
-	if strings.ContainsFunc(raw, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
-		return fallback
-	}
+	return !strings.ContainsFunc(raw, func(r rune) bool { return r < 0x20 || r == 0x7f })
+}
 
-	u, err := url.Parse(raw)
-	if err != nil {
-		return fallback
-	}
-
-	// A genuine in-app path has no scheme, no authority and no opaque part.
+// local reports whether a parsed URL stays inside this application: no scheme,
+// no authority, no opaque part, and a path that cannot be read as one.
+func local(u *url.URL) bool {
 	if u.IsAbs() || u.Scheme != "" || u.Host != "" || u.User != nil || u.Opaque != "" {
-		return fallback
+		return false
 	}
-
-	// Must be rooted, and must not start a second slash that would be read as
-	// the start of an authority.
-	if !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") {
-		return fallback
-	}
-
-	return u.RequestURI()
+	return strings.HasPrefix(u.Path, "/") && !strings.HasPrefix(u.Path, "//")
 }

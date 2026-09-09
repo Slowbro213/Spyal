@@ -7,6 +7,12 @@ import (
 	"strings"
 )
 
+const (
+	// maxUsernameLen mirrors the users.username column width.
+	maxUsernameLen = 127
+	minPasswordLen = 6
+)
+
 type LoginForm struct {
 	Username string `json:"username" form:"username"`
 	Password string `json:"password" form:"password"`
@@ -40,9 +46,9 @@ func (f LoginForm) Validate() (LoginForm, error) {
 		return f, errors.New("username required")
 	case f.Password == "":
 		return f, errors.New("password required")
-	case len(f.Username) > 127:
+	case len(f.Username) > maxUsernameLen:
 		return f, errors.New("username too long (max 127)")
-	case len(f.Password) < 6:
+	case len(f.Password) < minPasswordLen:
 		return f, errors.New("password must be ≥ 6 characters")
 	}
 	return f, nil

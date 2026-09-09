@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	keySuccess      = "success"
 	minRoundSeconds = 60
 	maxRoundSeconds = 900
 	maxLocalPairs   = 30
@@ -65,7 +66,7 @@ func (rh *RoundHandler) Start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+	writeJSON(w, map[string]any{keySuccess: true})
 }
 
 // Vote records an accusation during the voting phase.
@@ -87,7 +88,7 @@ func (rh *RoundHandler) Vote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+	writeJSON(w, map[string]any{keySuccess: true})
 }
 
 // Next starts a fresh round in the same room, keeping the scoreboard.
@@ -109,7 +110,7 @@ func (rh *RoundHandler) Next(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+	writeJSON(w, map[string]any{keySuccess: true})
 }
 
 // Words hands a local pass-and-play device a batch of word pairs, so the
@@ -133,7 +134,7 @@ func (rh *RoundHandler) Words(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"pairs": pairs})
+	writeJSON(w, map[string]any{"pairs": pairs})
 }
 
 func (rh *RoundHandler) fail(w http.ResponseWriter, action string, err error) {

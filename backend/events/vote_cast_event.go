@@ -22,5 +22,5 @@ func (ee *VoteCastEvent) GetName() contracts.EventName {
 }
 
 func (ee *VoteCastEvent) Channel() string {
-	return "game"
+	return ChannelGame
 }

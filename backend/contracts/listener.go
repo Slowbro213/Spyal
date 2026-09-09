@@ -1,6 +1,4 @@
-package contracts 
-
-
+package contracts
 
 type Listener interface {
 	GetEventName() EventName

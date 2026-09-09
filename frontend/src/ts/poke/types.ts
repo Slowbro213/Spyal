@@ -16,7 +16,7 @@ export enum EventName {
     EventNameCount = 12
 }
 
-export type EventData = { [key: string]: any };
+export type EventData = { [key: string]: unknown };
 
 export interface Event {
     name: EventName;

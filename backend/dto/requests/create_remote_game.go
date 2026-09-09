@@ -3,14 +3,14 @@ package requests
 import "errors"
 
 type RemoteGameForm struct {
-	GameName   *string `json:"gameName"` 
+	GameName   *string `json:"gameName"`
 	SpyNumber  int     `json:"spyNumber"`
 	MaxNumbers int     `json:"maxNumbers"`
 	IsPrivate  bool    `json:"isPrivate"`
 }
 
 func (f RemoteGameForm) Validate() error {
-if f.SpyNumber <= 0 || f.SpyNumber > 2 {
+	if f.SpyNumber <= 0 || f.SpyNumber > 2 {
 		return errors.New("spyNumber must be at least 1 and no bigger than 2")
 	}
 	//nolint

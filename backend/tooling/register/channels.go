@@ -10,8 +10,7 @@ import (
 	"strings"
 )
 
-
-//nolint
+//nolint:gocognit,cyclop // AST walking is inherently branchy
 func GetChannelConstructors(dir string) ([]string, error) {
 	fset := token.NewFileSet()
 	channelTypes := []string{}
@@ -71,14 +70,15 @@ import (
 var Channels = map[string]contracts.Channel{
 `
 
+	var b strings.Builder
+	b.WriteString(out)
 	for _, t := range constructors {
 		name := strings.ToLower(t)
-		out += fmt.Sprintf("    \"%s\": New%sChannel(),\n", name, t)
+		fmt.Fprintf(&b, "    %q: New%sChannel(),\n", name, t)
 	}
-
-	out += "}\n"
+	b.WriteString("}\n")
+	out = b.String()
 
 	writeFilePermissions := 0600
 	return os.WriteFile(outFile, []byte(out), os.FileMode(writeFilePermissions))
 }
-

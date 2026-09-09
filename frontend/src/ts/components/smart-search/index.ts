@@ -1,1 +1,1 @@
-export * from "./smart-search";
+export * from './smart-search';

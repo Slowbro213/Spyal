@@ -20,7 +20,6 @@ func NewLogHandler(l *zap.Logger) *LogHandler {
 	return &LogHandler{l: l}
 }
 
-
 func (lh *LogHandler) LogFrontend(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
@@ -59,4 +58,3 @@ func (lh *LogHandler) LogFrontend(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
-

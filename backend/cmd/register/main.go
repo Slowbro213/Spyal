@@ -7,8 +7,8 @@ import (
 
 const (
 	listenersDir = "listeners"
-	eventsDir = "events"
-	channelsDir = "channels"
+	eventsDir    = "events"
+	channelsDir  = "channels"
 )
 
 //gosec:disable G101 -- This is a false positive
@@ -40,14 +40,13 @@ func main() {
 		log.Fatalf("Error while generating events registry %v", err)
 	}
 
-
 	channels, err := register.GetChannelConstructors(channelsDir)
 
 	if err != nil {
 		log.Fatalf("Error while getting channels %v", err)
 	}
 
-	err = register.GenerateChannelRegistryFile(channelsDir,channels)
+	err = register.GenerateChannelRegistryFile(channelsDir, channels)
 
 	if err != nil {
 		log.Fatalf("Error while generating channels registry %v", err)

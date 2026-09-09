@@ -1,23 +1,26 @@
 package repos
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
-	"encoding/json"
-	"context"
 
 	"github.com/jmoiron/sqlx"
-	"spyal/models"
 	"spyal/cache"
+	"spyal/models"
 )
 
 var ErrGameNotFound = errors.New("game not found")
 
+// publicListTTL is short: the lobby list changes as rooms open and fill.
+const publicListTTL = 5 * time.Minute
+
 type GameRepository interface {
 	repoInterface
-	Create(context.Context,*models.Game) error
-	GetPublicActive(context.Context,string) ([]*models.Game, error)
+	Create(context.Context, *models.Game) error
+	GetPublicActive(context.Context, string) ([]*models.Game, error)
 }
 
 type gameRepo struct {
@@ -89,6 +92,6 @@ func (r *gameRepo) GetPublicActive(ctx context.Context, searchTerm string) ([]*m
 	}
 
 	data, _ := json.Marshal(games)
-	_ = cache.Set(ctx, key, string(data), 5*time.Minute)
+	_ = cache.Set(ctx, key, string(data), publicListTTL)
 	return games, nil
 }

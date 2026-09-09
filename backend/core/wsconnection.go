@@ -10,7 +10,7 @@ import (
 )
 
 type WSConnection struct {
-	c *websocket.Conn
+	c          *websocket.Conn
 	remoteAddr string
 }
 
@@ -45,7 +45,7 @@ func (ws *WSConnection) Close(code websocket.StatusCode, reason string) error {
 func (ws *WSConnection) CloseNow() {
 	err := ws.c.CloseNow()
 	if err != nil {
-		Logger.Error("Error closing connection from " + ws.remoteAddr, zap.Error(err))
+		Logger.Error("Error closing connection from "+ws.remoteAddr, zap.Error(err))
 	}
 }
 

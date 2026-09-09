@@ -21,7 +21,7 @@ import (
 	"go.uber.org/zap"
 )
 
-//nolint
+//nolint:funlen // a flat, readable list of every route
 func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) http.Handler {
 	publicDir := os.Getenv("PUBLIC_DIR")
 	viewsDir := os.Getenv("VIEWS_DIR")
@@ -35,13 +35,13 @@ func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) htt
 
 	engine := game.NewEngine(myLogger, gameRepo, roundRepo, wordRepo)
 
-	hh := handlers.NewHomeHandler(myLogger,gameRepo)
-	gh := handlers.NewGameHandler(myLogger,gameRepo,roundRepo,wordRepo)
-	rh := handlers.NewRoomHandler(myLogger,engine,roundRepo)
-	rnd := handlers.NewRoundHandler(myLogger,engine,wordRepo)
+	hh := handlers.NewHomeHandler(myLogger, gameRepo)
+	gh := handlers.NewGameHandler(myLogger, gameRepo, roundRepo, wordRepo)
+	rh := handlers.NewRoomHandler(myLogger, engine, roundRepo)
+	rnd := handlers.NewRoundHandler(myLogger, engine, wordRepo)
 	lh := handlers.NewLogHandler(myLogger)
 
-	uh := handlers.NewUserHandler(myLogger,userRepo)
+	uh := handlers.NewUserHandler(myLogger, userRepo)
 
 	router := core.NewRouter()
 
@@ -82,6 +82,8 @@ func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) htt
 	router.Get("/views/", http.StripPrefix("/views/", http.FileServer(http.Dir(viewsDir))).ServeHTTP)
 
 	router.Get("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		//nolint:gosec // G703: publicDir is operator configuration and the filename is a literal.
+		// #nosec G703 -- publicDir is operator configuration; the filename is a literal.
 		http.ServeFile(w, r, filepath.Join(publicDir, "favicon.ico"))
 	})
 

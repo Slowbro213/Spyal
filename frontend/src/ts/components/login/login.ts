@@ -217,8 +217,7 @@ export class LoginButton extends HTMLElement {
 
       this.setLoggedIn(username);
       this.closeModal();
-
-    } catch (err) {
+    } catch {
       toast.show(Level.Error, Importance.Major, {
         message: 'Gabim rrjeti — provoni përsëri',
       });

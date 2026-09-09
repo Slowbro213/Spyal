@@ -6,7 +6,6 @@ import (
 	"github.com/coder/websocket"
 )
 
-
 type WSConnection interface {
 	Read(ctx context.Context) ([]byte, error)
 	Write(ctx context.Context, payload []byte) error

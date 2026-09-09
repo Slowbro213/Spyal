@@ -1,14 +1,14 @@
-  import { fetchPage, loadPage } from '@alspy/spa'; // Adjust path if necessary
+import { fetchPage, loadPage } from '@alspy/spa'; // Adjust path if necessary
 
-  export class SmartSearch extends HTMLElement {
-    private input: HTMLInputElement;
-    private form: HTMLFormElement;
+export class SmartSearch extends HTMLElement {
+  private input!: HTMLInputElement;
+  private form!: HTMLFormElement;
 
-    constructor() {
-      super();
+  constructor() {
+    super();
 
-      // Basic styling for the input and form
-      this.attachShadow({ mode: 'open' }).innerHTML = `
+    // Basic styling for the input and form
+    this.attachShadow({ mode: 'open' }).innerHTML = `
         <style>
           :host {
             display: block;
@@ -54,37 +54,38 @@
         </form>
       `;
 
-      this.form = this.shadowRoot?.querySelector('form')!;
-      this.input = this.shadowRoot?.querySelector('input')!;
+    const form = this.shadowRoot?.querySelector('form');
+    const input = this.shadowRoot?.querySelector('input');
+    if (!form || !input) return;
 
-      this.form.addEventListener('submit', this.handleSubmit.bind(this));
-      this.input.addEventListener('input', this.handleInput.bind(this));
-    }
+    this.form = form;
+    this.input = input;
 
-    private handleSubmit(e: Event) {
-      e.preventDefault();
-      this.performSearch();
-    }
-
-    private handleInput() {
-    }
-
-    private async performSearch() {
-      const query = this.input.value.trim();
-      const url = new URL(window.location.href);
-
-      if (query) {
-        url.searchParams.set('q', query);
-      } else {
-        url.searchParams.delete('q');
-      }
-
-      try {
-        await fetchPage(url.pathname + url.search);
-        loadPage(url.pathname + url.search);
-      } catch (err) {
-      }
-    }
+    this.form.addEventListener('submit', this.handleSubmit.bind(this));
   }
 
-  customElements.define('smart-search', SmartSearch);
+  private handleSubmit(e: Event) {
+    e.preventDefault();
+    this.performSearch();
+  }
+
+  private async performSearch() {
+    const query = this.input.value.trim();
+    const url = new URL(window.location.href);
+
+    if (query) {
+      url.searchParams.set('q', query);
+    } else {
+      url.searchParams.delete('q');
+    }
+
+    try {
+      await fetchPage(url.pathname + url.search);
+      loadPage(url.pathname + url.search);
+    } catch (err) {
+      console.error('Search navigation failed:', err);
+    }
+  }
+}
+
+customElements.define('smart-search', SmartSearch);

@@ -1,14 +1,15 @@
 import { Importance, initToast, Level } from '@alspy/services/toast';
 import { navigateToPage } from '@alspy/spa';
 import { safeNext } from '@alspy/utils/safeNext';
+import { errorMessage } from '@alspy/utils/errorMessage';
 import type { LoginForm } from './types';
-
 
 async function handleFormSubmit(event: Event) {
   event.preventDefault();
   const toast = initToast();
 
-  const { data } = (event as CustomEvent<{ data: Record<string, string> }>).detail;
+  const { data } = (event as CustomEvent<{ data: Record<string, string> }>)
+    .detail;
 
   const formData: LoginForm = {
     username: data.username?.trim() ?? '',
@@ -16,7 +17,9 @@ async function handleFormSubmit(event: Event) {
   };
 
   if (!formData.username || !formData.password) {
-    toast.show(Level.Error, Importance.Major, { message: 'Plotësoni të gjitha fushat!' });
+    toast.show(Level.Error, Importance.Major, {
+      message: 'Plotësoni të gjitha fushat!',
+    });
     return;
   }
 
@@ -30,7 +33,7 @@ async function handleFormSubmit(event: Event) {
       body: body,
     });
 
-    if (!res.ok) throw Error()
+    if (!res.ok) throw Error();
 
     const username = formData.username;
 
@@ -38,24 +41,31 @@ async function handleFormSubmit(event: Event) {
       new CustomEvent('auth:authenticated', {
         detail: { username },
         bubbles: true,
-        composed: true
+        composed: true,
       })
     );
 
-
-    const next = safeNext(new URLSearchParams(window.location.search).get('next'));
+    const next = safeNext(
+      new URLSearchParams(window.location.search).get('next')
+    );
     navigateToPage(next);
-  } catch (err: any) {
-    toast.show(Level.Error, Importance.Major, { message: err.message || 'Gabim në hyrje' });
+  } catch (err: unknown) {
+    toast.show(Level.Error, Importance.Major, {
+      message: errorMessage(err, 'Gabim në hyrje'),
+    });
   }
 }
 
 export const pageLoginInit = () => {
-  document.getElementById('login-form')?.addEventListener('smart-form:submit', handleFormSubmit);
+  document
+    .getElementById('login-form')
+    ?.addEventListener('smart-form:submit', handleFormSubmit);
 };
 
 export const pageLoginDestroy = () => {
-  document.getElementById('login-form')?.removeEventListener('smart-form:submit', handleFormSubmit);
+  document
+    .getElementById('login-form')
+    ?.removeEventListener('smart-form:submit', handleFormSubmit);
 };
 
 export const pageLoginCache = () => 20_000_000;

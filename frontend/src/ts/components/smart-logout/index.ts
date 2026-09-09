@@ -1,1 +1,1 @@
-export * from "./smart-logout"
+export * from './smart-logout';

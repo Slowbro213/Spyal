@@ -28,7 +28,6 @@ type repo struct {
 	db sqlx.ExtContext
 }
 
-
 func (b repo) GetBy(
 	ctx context.Context,
 	dest models.Model,
@@ -38,10 +37,11 @@ func (b repo) GetBy(
 	key := fmt.Sprintf("%s_%s_%v", dest.TableName(), column, value)
 
 	if cached, err := cache.Get(ctx, key); err == nil && cached != "" {
-		if err := json.Unmarshal([]byte(cached), dest); err == nil {
+		unmarshalErr := json.Unmarshal([]byte(cached), dest)
+		if unmarshalErr == nil {
 			return nil
 		}
-		core.Logger.Warn("cache unmarshal failed, falling back to DB",  zap.Error(err))
+		core.Logger.Warn("cache unmarshal failed, falling back to DB", zap.Error(unmarshalErr))
 	}
 
 	q := fmt.Sprintf(`SELECT * FROM %s WHERE %s = $1 LIMIT 1`, dest.TableName(), column)
@@ -65,7 +65,6 @@ func (b repo) GetBy(
 
 	return nil
 }
-
 
 func (b repo) Exists(ctx context.Context, table models.Model, column string, value any) (bool, error) {
 	q := fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE %s = $1)`, table.TableName(), column)
@@ -113,8 +112,6 @@ func (b repo) UpdateColumns(
 	return err
 }
 
-
 func (b repo) DB() sqlx.ExtContext {
 	return b.db
 }
-

@@ -2,6 +2,7 @@ import { client } from '@alspy/api';
 import { Importance, initToast, Level } from '@alspy/services/toast';
 import type { RemoteGameCreationResponse, RemoteGameForm } from './types';
 import { navigateToPage } from '@alspy/spa';
+import { errorMessage } from '@alspy/utils/errorMessage';
 
 async function handleFormSubmit(event: Event) {
   event.preventDefault();
@@ -35,15 +36,15 @@ async function handleFormSubmit(event: Event) {
       '/create/remote',
       form,
       {
-        redirect: "manual",
+        redirect: 'manual',
       }
     );
 
     navigateToPage(`/room/${response.roomID}`);
-  } catch (err: any) {
+  } catch (err: unknown) {
     toast.show(Level.Error, Importance.Major, {
-      message: err.message
-    })
+      message: errorMessage(err, 'Kishte një problem në krijimin e lojës.'),
+    });
   }
 }
 

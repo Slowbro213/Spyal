@@ -10,10 +10,10 @@ const (
 )
 
 func GenerateRoomID() (string, error) {
-	b := make([]byte, digitNr) 
-	_ , err := rand.Read(b)
+	b := make([]byte, digitNr)
+	_, err := rand.Read(b)
 	if err != nil {
-		return "" , err
+		return "", err
 	}
 	return hex.EncodeToString(b), nil
 }

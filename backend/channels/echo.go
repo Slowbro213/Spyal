@@ -1,11 +1,11 @@
 package channels
 
 import (
-	"spyal/core"
 	"spyal/contracts"
+	"spyal/core"
 )
 
-type Echo struct{
+type Echo struct {
 	contracts.Channel
 }
 

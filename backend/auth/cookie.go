@@ -28,6 +28,8 @@ func secureCookies() bool {
 // originate off-site, so following an invite would look like being logged out.
 // Lax still withholds the cookie on cross-site POSTs.
 func NewSessionCookie(token string, ttl time.Duration) *http.Cookie {
+	//nolint:gosec // G124: Secure is set from the environment by secureCookies(); it is false only for local http development.
+	// #nosec G124 -- Secure is set from the environment by secureCookies(); false only for local http development.
 	return &http.Cookie{
 		Name:     SessionCookie,
 		Value:    token,
@@ -42,6 +44,8 @@ func NewSessionCookie(token string, ttl time.Duration) *http.Cookie {
 // ClearSessionCookie expires the login cookie with the same flags it was set
 // with, which is what browsers require for the removal to take effect.
 func ClearSessionCookie() *http.Cookie {
+	//nolint:gosec // G124: flags come from NewSessionCookie, which sets Secure from the environment.
+	// #nosec G124 -- flags come from NewSessionCookie, which sets Secure from the environment.
 	c := NewSessionCookie("", 0)
 	c.MaxAge = -1
 	return c
@@ -50,6 +54,8 @@ func ClearSessionCookie() *http.Cookie {
 // ClearLegacyUserCookie expires the old username cookie left over from previous
 // releases.
 func ClearLegacyUserCookie() *http.Cookie {
+	//nolint:gosec // G124: Secure is set from the environment by secureCookies(); this cookie only ever carries an empty, expired value.
+	// #nosec G124 -- Secure comes from secureCookies(); this cookie only carries an empty, expired value.
 	return &http.Cookie{
 		Name:     LegacyUserCookie,
 		Value:    "",
@@ -62,7 +68,7 @@ func ClearLegacyUserCookie() *http.Cookie {
 }
 
 // IdentifyRequest returns the user proven by the request's session cookie.
-func IdentifyRequest(r *http.Request) (id int64, username string, ok bool) {
+func IdentifyRequest(r *http.Request) (int64, string, bool) {
 	c, err := r.Cookie(SessionCookie)
 	if err != nil || c.Value == "" {
 		return 0, "", false

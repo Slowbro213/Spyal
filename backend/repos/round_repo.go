@@ -187,10 +187,11 @@ func (r *roundRepo) GetPlayers(ctx context.Context, roundID int64) ([]*models.Ro
 
 	if cached, err := cache.Get(ctx, key); err == nil && cached != "" {
 		var out []*models.RoundPlayer
-		if err := json.Unmarshal([]byte(cached), &out); err == nil {
+		unmarshalErr := json.Unmarshal([]byte(cached), &out)
+		if unmarshalErr == nil {
 			return out, nil
 		}
-		core.Logger.Warn("players cache unmarshal failed", zap.Error(err))
+		core.Logger.Warn("players cache unmarshal failed", zap.Error(unmarshalErr))
 	}
 
 	var players []*models.RoundPlayer

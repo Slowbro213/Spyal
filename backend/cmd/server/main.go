@@ -37,12 +37,16 @@ func loadEnv() {
 	}
 
 	path := ".env." + env
+	//nolint:gosec // G703: ENV is operator configuration; the path is a fixed prefix plus that value.
+	// #nosec G703 -- ENV is operator configuration; the path is a fixed prefix plus that value.
 	if _, err := os.Stat(path); err != nil {
-		log.Printf("no %s file found; relying on the environment", path)
+		// #nosec G706 -- %q escapes newlines; the value is operator configuration.
+		log.Printf("no %q file found; relying on the environment", path) //nolint:gosec // G706
 		return
 	}
 	if err := godotenv.Load(path); err != nil {
-		log.Fatalf("❌ Error loading %s: %v", path, err)
+		// #nosec G706 -- %q escapes newlines; the value is operator configuration.
+		log.Fatalf("❌ Error loading %q: %v", path, err) //nolint:gosec // G706
 	}
 }
 
@@ -109,7 +113,8 @@ func startServer(handler http.Handler) {
 		IdleTimeout:  IdleTimeout,
 	}
 
-	log.Printf("✅ Server running at http://%s:%s\n", host, port)
+	// #nosec G706 -- host and port are operator configuration.
+	log.Printf("✅ Server running at http://%s:%s\n", host, port) //nolint:gosec // G706
 	log.Fatal(srv.ListenAndServe())
 }
 

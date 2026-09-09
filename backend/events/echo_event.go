@@ -21,5 +21,5 @@ func (ee *EchoEvent) GetName() contracts.EventName {
 }
 
 func (ee *EchoEvent) Channel() string {
-	return "echo"
+	return ChannelEcho
 }

@@ -5,7 +5,10 @@ import "fmt"
 type User struct {
 	ID       int64  `db:"id" json:"id"`
 	Username string `db:"username" json:"username"`
-	Password string `db:"password" json:"password"`
+	// json:"-" keeps the bcrypt hash out of every cache entry and API payload
+	// this struct is ever marshalled into. It is only ever loaded from the
+	// database, on the login path.
+	Password string `db:"password" json:"-"`
 }
 
 func (u *User) CacheKey() string {

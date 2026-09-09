@@ -1,10 +1,14 @@
 import { Config } from '@alspy/config';
 import { EventName } from './types';
+import type { EventData } from './types';
 
-type Listener = (payload: any) => void;
+// Payloads are decoded JSON, so only the caller registering the listener knows
+// the shape. `spy` is generic so that knowledge lives at the call site instead
+// of being erased to `any` here.
+type Listener<T = EventData> = (payload: T) => void;
 
 export class Channel {
-  private listeners: Map<number, Listener[]> = new Map();
+  private listeners: Map<number, Listener<EventData>[]> = new Map();
   private socket: WebSocket;
   private sendQueue: string[] = [];
 
@@ -37,21 +41,22 @@ export class Channel {
       console.error('WebSocket error:', err);
     };
 
-    this.socket.onclose = (ev) => {
-      // optionally notify listeners about closure if desired
-      // console.log("WebSocket closed:", ev);
+    this.socket.onclose = () => {
+      // Reconnection is handled by Poker.channel(), which replaces a closed
+      // socket the next time the channel is requested.
     };
   }
 
-  spy(type: EventName, callback: Listener): this {
-    if (!this.listeners.has(type)) {
-      this.listeners.set(type, []);
-    }
-    this.listeners.get(type)!.push(callback);
+  spy<T = EventData>(type: EventName, callback: Listener<T>): this {
+    const handlers = this.listeners.get(type) ?? [];
+    // The one cast in the transport: the socket cannot know the payload shape,
+    // so the caller's annotation is taken as the contract.
+    handlers.push(callback as Listener<EventData>);
+    this.listeners.set(type, handlers);
     return this;
   }
 
-  poke(type: EventName, msg: any): void {
+  poke(type: EventName, msg: EventData): void {
     const data = JSON.stringify({ type, msg });
     if (this.socket.readyState === WebSocket.OPEN) {
       this.socket.send(data);
@@ -59,6 +64,11 @@ export class Channel {
       // queue the message so it will be sent when the socket opens
       this.sendQueue.push(data);
     }
+  }
+
+  /** Current WebSocket readyState, so callers need not reach into the socket. */
+  get readyState(): number {
+    return this.socket.readyState;
   }
 
   close(code?: number, reason?: string): void {
@@ -89,7 +99,7 @@ export class Channel {
     this.listeners.clear();
   }
 
-  private _notify(type: number, payload: any) {
+  private _notify(type: number, payload: EventData) {
     const handlers = this.listeners.get(type);
     if (handlers) {
       handlers.forEach((fn) => {
@@ -121,19 +131,12 @@ class Poker {
   channel(name: string, topic: string): Channel {
     const existing = this.channels.get(name);
     if (existing) {
-      const rs = existing as Channel & { socket?: WebSocket };
-      // try to access the socket readyState; fallback to returning existing
-      try {
-        const readyState = (rs as any).socket?.readyState;
-        if (
-          readyState === WebSocket.OPEN ||
-          readyState === WebSocket.CONNECTING
-        ) {
-          return existing;
-        }
-        // If CLOSED or CLOSING, fallthrough to recreate
-      } catch {
-        // If we can't inspect readyState, just return existing
+      // Reuse a channel that is still usable; a CLOSED or CLOSING socket falls
+      // through and is replaced below.
+      if (
+        existing.readyState === WebSocket.OPEN ||
+        existing.readyState === WebSocket.CONNECTING
+      ) {
         return existing;
       }
     }

@@ -23,5 +23,5 @@ func (ee *RoundStartEvent) GetName() contracts.EventName {
 }
 
 func (ee *RoundStartEvent) Channel() string {
-	return "game"
+	return ChannelGame
 }

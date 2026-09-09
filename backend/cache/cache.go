@@ -14,17 +14,17 @@ type Driver interface {
 }
 
 const (
-	maxAttempts = 5
+	maxAttempts     = 5
 	attemptInterval = 3
 )
 
-//nolint
+//nolint:gochecknoglobals // one process-wide cache client
 var driver Driver
 
 func Init() {
 	drv := os.Getenv("CACHE_DRIVER")
 	factory, err := NewDriverFactory(drv)
-	if err != nil  {
+	if err != nil {
 		panic("CACHE_DRIVER not set or invalid. Must be 'redis' or 'valkey'")
 	}
 
@@ -48,8 +48,6 @@ func Init() {
 	}
 	driver = d
 }
-
-
 
 func Get(ctx context.Context, key string) (string, error) {
 	return driver.Get(ctx, key)

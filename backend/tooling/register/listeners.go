@@ -5,9 +5,9 @@ import (
 	"golang.org/x/text/language"
 	"os"
 	"path/filepath"
+	"spyal/tooling/utils"
 	"strings"
 	"text/template"
-	"spyal/tooling/utils"
 )
 
 func GetListenerConstructors(dir string) ([]string, error) {

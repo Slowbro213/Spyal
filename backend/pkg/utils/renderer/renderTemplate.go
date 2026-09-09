@@ -4,17 +4,31 @@ import (
 	"html/template"
 	"net/http"
 	"os"
+
+	"spyal/auth"
 	"spyal/pkg/pages"
 )
 
-func Render(w http.ResponseWriter, isFragment bool, props map[string]any, templates ...string) error {
+// Render writes a page, or just its content fragment when the request came from
+// the SPA layer.
+//
+// CurrentUser is injected here rather than being mirrored into a
+// script-readable cookie: the header needs the name, and the session token
+// already carries it.
+func Render(w http.ResponseWriter, r *http.Request, props map[string]any, templates ...string) error {
 	stage := os.Getenv("STAGE")
 	if stage == "" {
 		stage = "development"
 	}
 	props["Stage"] = stage
 
-	if isFragment {
+	username := ""
+	if _, name, ok := auth.IdentifyRequest(r); ok {
+		username = name
+	}
+	props["CurrentUser"] = username
+
+	if pages.IsFragment(r) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		templates[0] = pages.LayoutEmpty
 	}

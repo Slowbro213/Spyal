@@ -6,6 +6,7 @@ import (
 	"net/url"
 
 	"spyal/auth"
+	"spyal/pkg/utils/redirect"
 )
 
 //nolint
@@ -33,13 +34,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 }
 
 func redirectToLogin(w http.ResponseWriter, r *http.Request) {
-	loginURL := "/login?next=" + url.QueryEscape(r.URL.RequestURI())
-	http.SetCookie(w, &http.Cookie{
-		Name:     "auth",
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		SameSite: http.SameSiteLaxMode,
-	})
+	loginURL := "/login?next=" + url.QueryEscape(redirect.Safe(r.URL.RequestURI()))
+	http.SetCookie(w, auth.ClearSessionCookie())
 	http.Redirect(w, r, loginURL, http.StatusSeeOther)
 }

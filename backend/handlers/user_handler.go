@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"os"
-	"strings"
 	"time"
 
 	"spyal/auth"
@@ -14,6 +12,7 @@ import (
 	"spyal/dto/requests"
 	"spyal/models"
 	"spyal/pkg/pages"
+	"spyal/pkg/utils/redirect"
 	"spyal/pkg/utils/renderer"
 	"spyal/repos"
 
@@ -34,8 +33,10 @@ func NewUserHandler(l *zap.Logger, ur repos.UserRepository) *UserHandler {
 }
 
 func (uh *UserHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
-	props := map[string]any{"Next": r.URL.Query().Get("next")}
-	_ = renderer.Render(w, pages.IsFragment(r), props,
+	// Sanitised here too, so the value echoed back into the login form's action
+	// can never be an off-site target either.
+	props := map[string]any{"Next": redirect.Safe(r.URL.Query().Get("next"))}
+	_ = renderer.Render(w, r, props,
 		pages.LayoutBase,
 		pages.PageLogin,
 	)
@@ -71,35 +72,14 @@ func (uh *UserHandler) LoginOrRegister(w http.ResponseWriter, r *http.Request) {
 
 	uh.loginUser(w, user)
 
-	next := r.URL.Query().Get("next")
-	if next == "" || !strings.HasPrefix(next, "/") {
-		next = "/"
-	}
-	http.Redirect(w, r, next, http.StatusSeeOther)
+	// "next" is attacker-controllable, so it is reduced to an in-app path
+	// before it reaches the Location header.
+	http.Redirect(w, r, redirect.Safe(r.URL.Query().Get("next")), http.StatusSeeOther)
 }
 
 func (uh *UserHandler) Logout(w http.ResponseWriter, _ *http.Request) {
-	prod := os.Getenv("ENV") == "production"
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "auth",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   prod,
-		SameSite: http.SameSiteStrictMode,
-		MaxAge:   -1,
-	})
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "username",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: false,
-		Secure:   prod,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   -1,
-	})
+	http.SetCookie(w, auth.ClearSessionCookie())
+	http.SetCookie(w, auth.ClearLegacyUserCookie())
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -129,29 +109,14 @@ func (uh *UserHandler) authenticateUser(u *models.User, password string) error {
 	return nil
 }
 
+// loginUser issues the session cookie. The username is not mirrored into a
+// second, script-readable cookie any more - the header renders it server-side
+// from this same token instead.
 func (uh *UserHandler) loginUser(w http.ResponseWriter, u *models.User) {
 	token := auth.CreateToken(u.ID, u.Username, auth.TokenTTL*time.Second)
-	prod := os.Getenv("ENV") == "production"
 
-	http.SetCookie(w, &http.Cookie{
-		Name:     "auth",
-		Value:    token,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   prod,
-		SameSite: http.SameSiteStrictMode,
-		MaxAge:   int(auth.TokenTTL),
-	})
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "username",
-		Value:    u.Username,
-		Path:     "/",
-		HttpOnly: false,
-		Secure:   prod,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   int(auth.TokenTTL),
-	})
+	http.SetCookie(w, auth.NewSessionCookie(token, auth.TokenTTL*time.Second))
+	http.SetCookie(w, auth.ClearLegacyUserCookie())
 }
 
 func writeJSONError(w http.ResponseWriter, msg string, code int) {

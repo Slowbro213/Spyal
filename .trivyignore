@@ -1,0 +1,13 @@
+# Trivy findings that are accepted rather than fixable.
+#
+# GO-2026-5932 — "golang.org/x/crypto/openpgp is unmaintained".
+# There is no fixed version: the advisory exists to discourage use of the
+# openpgp package, and it is reported against the whole x/crypto module.
+# This project pulls x/crypto in for bcrypt password hashing only and never
+# imports openpgp, which govulncheck confirms:
+#
+#     cd backend && go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+#     -> "Your code is affected by 0 vulnerabilities."
+#
+# Re-check this if the module ever starts being used for anything else.
+GO-2026-5932

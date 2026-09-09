@@ -6,9 +6,9 @@ import (
 	"os"
 	"time"
 
+	"spyal/cache"
 	"spyal/core"
 	"spyal/db"
-	"spyal/cache"
 	"spyal/pkg/pages"
 	"spyal/pkg/utils/logger"
 	"spyal/pkg/utils/metrics"
@@ -24,15 +24,25 @@ const (
 	IdleTimeout  = 120 * time.Second
 )
 
+// loadEnv layers a .env file on top of the real environment when one is
+// present. A missing file is not fatal: in a container there is no dotenv file
+// and every value arrives through the environment already.
 func loadEnv() {
 	env := os.Getenv("ENV")
 	if env == "" {
 		env = "development"
 	}
-	if env != "production" {
-		if err := godotenv.Load(".env." + env); err != nil {
-			log.Fatalf("❌ Error loading .env.%s: %v", env, err)
-		}
+	if env == "production" {
+		return
+	}
+
+	path := ".env." + env
+	if _, err := os.Stat(path); err != nil {
+		log.Printf("no %s file found; relying on the environment", path)
+		return
+	}
+	if err := godotenv.Load(path); err != nil {
+		log.Fatalf("❌ Error loading %s: %v", path, err)
 	}
 }
 
@@ -52,8 +62,8 @@ func inits() (*zap.Logger, *metrics.Metrics, *db.DB) {
 	}
 	_, err = pyroscope.Start(pyroscope.Config{
 		ApplicationName: "spyal",
-		ServerAddress: pyroscopeURL,
-		Logger: pyroscope.StandardLogger,
+		ServerAddress:   pyroscopeURL,
+		Logger:          pyroscope.StandardLogger,
 		ProfileTypes: []pyroscope.ProfileType{
 			pyroscope.ProfileCPU,
 			pyroscope.ProfileAllocObjects,
@@ -73,7 +83,6 @@ func inits() (*zap.Logger, *metrics.Metrics, *db.DB) {
 	if dsn == "" {
 		log.Fatal("DATABASE_URL not set")
 	}
-
 
 	database, err := db.Connect(db.Config{DSN: dsn})
 	if err != nil {
@@ -110,7 +119,7 @@ func main() {
 	myLogger, metrics, database := inits()
 	defer database.Close()
 
-	handler := Routes(myLogger, metrics,database)
+	handler := Routes(myLogger, metrics, database)
 
 	startServer(handler)
 }

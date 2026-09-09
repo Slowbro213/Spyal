@@ -28,7 +28,7 @@
         <a href="/#veçoritë" class="hover:text-emerald-400 transition-colors">Veçoritë</a>
         <a href="/#si-luhet" class="hover:text-emerald-400 transition-colors">Si luhet?</a>
 
-        <login-button></login-button>
+        <login-button data-username="{{ .CurrentUser }}"></login-button>
         <smart-logout></smart-logout>
       </div>
 
@@ -55,7 +55,7 @@
         </a>
 
         <div>
-          <login-button></login-button>
+          <login-button data-username="{{ .CurrentUser }}"></login-button>
           <smart-logout></smart-logout>
         </div>
       </div>

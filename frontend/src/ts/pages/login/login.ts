@@ -1,5 +1,6 @@
 import { Importance, initToast, Level } from '@alspy/services/toast';
 import { navigateToPage } from '@alspy/spa';
+import { safeNext } from '@alspy/utils/safeNext';
 import type { LoginForm } from './types';
 
 
@@ -42,7 +43,7 @@ async function handleFormSubmit(event: Event) {
     );
 
 
-    const next = new URLSearchParams(window.location.search).get('next') || '/';
+    const next = safeNext(new URLSearchParams(window.location.search).get('next'));
     navigateToPage(next);
   } catch (err: any) {
     toast.show(Level.Error, Importance.Major, { message: err.message || 'Gabim në hyrje' });

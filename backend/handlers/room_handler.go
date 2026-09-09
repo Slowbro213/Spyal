@@ -145,7 +145,7 @@ func (rh *RoomHandler) Show(w http.ResponseWriter, r *http.Request) {
 		"State":       string(state),
 	}
 
-	if err := renderer.Render(w, pages.IsFragment(r), props,
+	if err := renderer.Render(w, r, props,
 		pages.LayoutBase,
 		pages.PageRoom,
 	); err != nil {

@@ -127,13 +127,13 @@ export class LoginButton extends HTMLElement {
     this.submitBtn.addEventListener('click', this.onSubmit.bind(this));
     this.shadow.addEventListener('keydown', this.onKeyDown.bind(this));
 
-    const storedUser = document.cookie
-      .split('; ')
-      .find(row => row.startsWith(`username=`))
-      ?.split('=')[1];
+    // Rendered into the tag by the server from the session token. It used to
+    // come from a script-readable "username" cookie, which meant shipping a
+    // second cookie purely so the header could read it.
+    const storedUser = this.getAttribute('data-username');
 
     if (storedUser) {
-      this.setLoggedIn(decodeURIComponent(storedUser));
+      this.setLoggedIn(storedUser);
     }
 
     document.addEventListener('auth:expire', (() => {

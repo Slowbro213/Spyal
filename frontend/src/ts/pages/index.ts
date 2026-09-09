@@ -14,21 +14,26 @@ export const isCacheValid = (page: Page | undefined) => {
   return cacheExpired;
 };
 
-const pages: Record<string, Page> = {
-  '/create/remote': remotePage,
-  '/create/local': localPage,
-  '/room/*': roomPage,
-  '/login?*': loginPage
-};
+// A Map, not a plain object: lookups here are keyed by the current pathname,
+// which is attacker-controlled. Indexing an object with it means a visit to
+// "/__proto__" resolves to Object.prototype, and the caller then writes
+// `lastVisited` straight onto it. A Map has no such inherited keys.
+const pages = new Map<string, Page>([
+  ['/create/remote', remotePage],
+  ['/create/local', localPage],
+  ['/room/*', roomPage],
+  ['/login?*', loginPage],
+]);
 
 export const GetPage = (location: string): Page | undefined => {
-  if (pages[location]) return pages[location];
+  const exact = pages.get(location);
+  if (exact) return exact;
 
-  for (const path in pages) {
+  for (const [path, page] of pages) {
     if (path.includes('*')) {
       const pattern = path.replace(/\*/g, '.*');
       const regex = new RegExp(`^${pattern}$`);
-      if (regex.test(location)) return pages[path];
+      if (regex.test(location)) return page;
     }
   }
 

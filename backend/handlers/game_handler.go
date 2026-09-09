@@ -62,8 +62,7 @@ func (gh *GameHandler) Index(w http.ResponseWriter, r *http.Request) {
 		"SearchQuery": searchQuery,
 	}
 
-	isFragment := pages.IsFragment(r)
-	err = renderer.Render(w, isFragment, props,
+	err = renderer.Render(w, r, props,
 		pages.LayoutBase,
 		pages.PageGames,
 	)
@@ -77,9 +76,8 @@ func (gh *GameHandler) Index(w http.ResponseWriter, r *http.Request) {
 }
 
 func (gh *GameHandler) CreateGamePage(w http.ResponseWriter, r *http.Request) {
-	isFragment := pages.IsFragment(r)
 	props := map[string]any{"title": "Spyfall Shqip - Krijo Lojë"}
-	err := renderer.Render(w, isFragment, props,
+	err := renderer.Render(w, r, props,
 		pages.LayoutBase,
 		pages.PageCreate,
 	)
@@ -89,9 +87,8 @@ func (gh *GameHandler) CreateGamePage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (gh *GameHandler) CreateRemoteGamePage(w http.ResponseWriter, r *http.Request) {
-	isFragment := pages.IsFragment(r)
 	props := map[string]any{"title": "Spyfall Shqip - Krijo Lojë Online"}
-	err := renderer.Render(w, isFragment, props,
+	err := renderer.Render(w, r, props,
 		pages.LayoutBase,
 		pages.PageRemote,
 	)
@@ -101,9 +98,8 @@ func (gh *GameHandler) CreateRemoteGamePage(w http.ResponseWriter, r *http.Reque
 }
 
 func (gh *GameHandler) CreateLocalGamePage(w http.ResponseWriter, r *http.Request) {
-	isFragment := pages.IsFragment(r)
 	props := map[string]any{"title": "Spyfall Shqip - Lojë Lokale"}
-	err := renderer.Render(w, isFragment, props,
+	err := renderer.Render(w, r, props,
 		pages.LayoutBase,
 		pages.PageLocal,
 	)

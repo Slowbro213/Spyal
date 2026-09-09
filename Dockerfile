@@ -1,5 +1,15 @@
 # ─── Backend Stage ───────────────────────────────────────────────
-FROM golang:1.25.0 AS backend
+# Must be at least the go directive in backend/go.mod, and kept current: the Go
+# standard library is linked into the binary, so the toolchain version is what
+# a scanner reports for net/http, crypto/tls and html/template.
+FROM golang:1.26.7 AS backend
+WORKDIR /app
+
+# Restore modules first so dependency downloads stay cached across source edits.
+COPY backend/go.mod backend/go.sum ./backend/
+WORKDIR /app/backend
+RUN go mod download
+
 WORKDIR /app
 COPY backend ./backend
 WORKDIR /app/backend
@@ -9,7 +19,10 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     -o /app/server ./cmd/server
 
 # ─── Frontend Stage ──────────────────────────────────────────────
-FROM oven/bun:canary AS bun
+# Pinned rather than :canary - a moving tag makes builds unreproducible and
+# silently pulls in whatever landed upstream today. Debian-based, not alpine:
+# scripts/build/build.sh is a bash script and alpine ships only ash.
+FROM oven/bun:1.3.13 AS bun
 WORKDIR /frontend
 COPY frontend/package.json ./package.json
 COPY frontend/bun.lock ./bun.lock
@@ -22,6 +35,8 @@ COPY .env.public ../.env.public
 RUN bun i -p && bun i tailwindcss @tailwindcss/cli && bun run build
 
 # ─── Final Stage ─────────────────────────────────────────────────
+# scratch: no shell, no package manager, nothing for a scan to flag but the
+# binary itself.
 FROM scratch
 WORKDIR /app
 
@@ -31,9 +46,12 @@ COPY --from=backend /app/server ./server
 # Copy static frontend assets
 COPY --from=bun /frontend/public ./public
 COPY --from=bun /frontend/views ./views
+
 USER 1000:1000
-# Expose port (optional, if server binds to 8080)
+
 EXPOSE 8080
+
+HEALTHCHECK NONE
 
 # Run server
 CMD ["./server"]

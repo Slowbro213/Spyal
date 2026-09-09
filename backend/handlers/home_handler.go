@@ -49,8 +49,7 @@ func (hh *HomeHandler) HomePage(w http.ResponseWriter, r *http.Request) {
 		"RoomsCap": roomsCap,
 	}
 
-	isFragment := pages.IsFragment(r)
-	err = renderer.Render(w, isFragment, props,
+	err = renderer.Render(w, r, props,
 		pages.LayoutBase,
 		pages.PageHome,
 	)

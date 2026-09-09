@@ -63,23 +63,29 @@ func inits() (*zap.Logger, *metrics.Metrics, *db.DB) {
 		myLogger.Error("Error while Initing Pages: ", zap.Error(err))
 		log.Fatalf("Error loading Initing Pages: %v", err)
 	}
-	_, err = pyroscope.Start(pyroscope.Config{
-		ApplicationName: "spyal",
-		ServerAddress:   pyroscopeURL,
-		Logger:          pyroscope.StandardLogger,
-		ProfileTypes: []pyroscope.ProfileType{
-			pyroscope.ProfileCPU,
-			pyroscope.ProfileAllocObjects,
-			pyroscope.ProfileAllocSpace,
-			pyroscope.ProfileInuseObjects,
-			pyroscope.ProfileInuseSpace,
-			pyroscope.ProfileGoroutines,
-		},
-	})
+	// An unset PYROSCOPE_URL means "no profiling server here" rather than
+	// "use the default". Starting the agent anyway makes it retry against
+	// http://localhost:4040 forever, which in a cluster is both noise in the
+	// logs and traffic a default-deny NetworkPolicy has to reject.
+	if pyroscopeURL != "" {
+		_, err = pyroscope.Start(pyroscope.Config{
+			ApplicationName: "spyal",
+			ServerAddress:   pyroscopeURL,
+			Logger:          pyroscope.StandardLogger,
+			ProfileTypes: []pyroscope.ProfileType{
+				pyroscope.ProfileCPU,
+				pyroscope.ProfileAllocObjects,
+				pyroscope.ProfileAllocSpace,
+				pyroscope.ProfileInuseObjects,
+				pyroscope.ProfileInuseSpace,
+				pyroscope.ProfileGoroutines,
+			},
+		})
 
-	if err != nil {
-		myLogger.Error("Error while Initing Pyroscope: ", zap.Error(err))
-		log.Fatalf("Error loading Initing Pyroscope: %v", err)
+		if err != nil {
+			myLogger.Error("Error while Initing Pyroscope: ", zap.Error(err))
+			log.Fatalf("Error loading Initing Pyroscope: %v", err)
+		}
 	}
 
 	dsn := os.Getenv("DATABASE_URL")

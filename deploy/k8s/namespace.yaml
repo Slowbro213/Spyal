@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: spyal
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    # Projects the gentoo-internal-ca-bundle secret into this namespace (trust-manager).
+    # Needed to verify the CNPG server certificate: its pg_hba rejects non-SSL
+    # connections outright, so the app connects with sslmode=verify-full.
+    trust.gentoo.lan/internal-ca: "true"

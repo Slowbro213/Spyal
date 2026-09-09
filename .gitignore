@@ -63,5 +63,5 @@ Thumbs.db
 *.zip
 
 # Stored data
-valkey_data
+redis_data
 postgres_data

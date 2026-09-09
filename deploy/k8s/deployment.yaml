@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spyal-web
+  namespace: spyal
+  labels:
+    app.kubernetes.io/name: spyal
+    app.kubernetes.io/component: web
+spec:
+  # Rooms, the websocket hub (core/hub.go) and the rate limiter all live in
+  # process memory with no shared backplane, so a second replica would put
+  # players in the same room on servers that cannot see each other's events.
+  # Scaling out needs the hub moved onto Redis pub/sub first.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: spyal
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: spyal
+        app.kubernetes.io/component: web
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: zot-pull
+      initContainers:
+        # Both of these track what they have already applied in the database
+        # (schema_migrations / _seeds_applied), so running them on every pod
+        # start is idempotent.
+        - name: migrate
+          image: registry.gentoo.lan/frontends/spyal:main
+          imagePullPolicy: Always
+          command: ["./migrate"]
+          envFrom:
+            - configMapRef:
+                name: spyal-env
+            - secretRef:
+                name: spyal-app
+            - secretRef:
+                name: spyal-db
+            - secretRef:
+                name: spyal-redis
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: internal-ca, mountPath: /etc/ssl/gentoo, readOnly: true }
+        - name: seed
+          image: registry.gentoo.lan/frontends/spyal:main
+          imagePullPolicy: Always
+          command: ["./seed"]
+          envFrom:
+            - configMapRef:
+                name: spyal-env
+            - secretRef:
+                name: spyal-app
+            - secretRef:
+                name: spyal-db
+            - secretRef:
+                name: spyal-redis
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: internal-ca, mountPath: /etc/ssl/gentoo, readOnly: true }
+      containers:
+        - name: web
+          image: registry.gentoo.lan/frontends/spyal:main
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: spyal-env
+            - secretRef:
+                name: spyal-app
+            - secretRef:
+                name: spyal-db
+            - secretRef:
+                name: spyal-redis
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              # The namespace LimitRange caps a container at 512Mi. A static Go
+              # binary serving files sits well under that.
+              memory: 512Mi
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: internal-ca, mountPath: /etc/ssl/gentoo, readOnly: true }
+      volumes:
+        # The image is FROM scratch with readOnlyRootFilesystem, so even
+        # os.TempDir() needs an explicit writable mount.
+        - { name: tmp, emptyDir: {} }
+        - name: internal-ca
+          secret:
+            secretName: gentoo-internal-ca-bundle

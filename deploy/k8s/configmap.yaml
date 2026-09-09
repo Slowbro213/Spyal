@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spyal-env
+  namespace: spyal
+  labels:
+    app.kubernetes.io/name: spyal
+data:
+  HOST: 0.0.0.0
+  PORT: "8080"
+
+  # ENV drives the Secure flag on the session cookie (auth/cookie.go) and skips
+  # the dotenv load; STAGE is what the server injects into base.html as
+  # window.STAGE, which is how the browser bundle decides https/wss over http/ws.
+  # They are separate variables and both have to say production.
+  ENV: production
+  STAGE: production
+
+  # Relative to the image's WORKDIR (/app). The trailing slashes matter:
+  # pkg/pages concatenates these with a bare filename.
+  PUBLIC_DIR: public/
+  VIEWS_DIR: views/
+  PAGES_DIR: views/pages/
+
+  # The default is /var/log/alspy.log, which does not exist on a read-only
+  # scratch filesystem. Writing to stderr is also what puts the JSON logs in
+  # front of the cluster's log collector.
+  LOG_FILE: /dev/stderr
+
+  # DATABASE_URL and REDIS_URL are not here: both embed a password and are
+  # assembled by the Vault Secrets Operator (see the homelab repo's
+  # apps/secrets/vault-sync/static-secrets.yaml) into the spyal-db and
+  # spyal-redis Secrets.
+  CACHE_DRIVER: redis
+
+  # No Pyroscope server runs in this cluster. Empty means "don't start the
+  # profiling agent at all" rather than "fall back to localhost:4040".
+  PYROSCOPE_URL: ""

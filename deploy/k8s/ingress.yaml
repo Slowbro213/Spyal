@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: spyal
+  namespace: spyal
+  labels:
+    app.kubernetes.io/name: spyal
+spec:
+  # No tls block: Cloudflare terminates TLS at the tunnel and reaches Traefik
+  # over plain HTTP, same as pclub.thanaspapa.com and cntdwn.thanaspapa.com.
+  ingressClassName: traefik
+  rules:
+    - host: spyal.thanaspapa.com
+      http:
+        paths:
+          # /poked is the websocket endpoint, but it is served by the same
+          # process as everything else, so one backend covers the whole host.
+          # Traefik proxies the Upgrade handshake without extra configuration.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: spyal-web
+                port:
+                  number: 80

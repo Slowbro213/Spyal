@@ -1,13 +1,16 @@
 services:
-  valkey:
-    image: valkey/valkey:8.1.3-alpine
-    container_name: valkey
+  # Matches the image the cluster runs (homelab apps/redis), so local and
+  # deployed behaviour cannot drift. The valkey driver is still supported by the
+  # code (cache/valkey), it just isn't what anything runs any more.
+  redis:
+    image: redis:8.6.3-alpine3.23
+    container_name: redis
     ports:
       - "6002:6379"
     volumes:
-      - ./valkey_data:/data
+      - ./redis_data:/data
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 3
@@ -42,12 +45,12 @@ services:
     volumes:
       - /var/log/alspy.log:/var/log/alspy.log
     depends_on:
-      valkey:
+      redis:
         condition: service_healthy
       postgres:
         condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  valkey_data:
+  redis_data:
   postgres_data:

@@ -37,7 +37,7 @@ Two ways to play:
 - **Backend**: Go (`net/http`, server-side templating, no web framework)
 - **Frontend**: TypeScript, HTML, Tailwind — a small hand-rolled SPA layer
 - **Realtime**: websockets over a custom channel/event bus ("poked")
-- **Storage**: Postgres (game state, words) + Valkey/Redis (cache)
+- **Storage**: Postgres (game state, words) + Redis (cache)
 - **Build**: [bun][bun-url]
 - **Git hooks**: [lefthook][lefthook-url]
 
@@ -45,10 +45,10 @@ Two ways to play:
 
 ## 🧪 Development Setup
 
-### 1. Start Postgres and Valkey
+### 1. Start Postgres and Redis
 
 ```bash
-docker compose up -d postgres valkey
+docker compose up -d postgres redis
 ```
 
 ### 2. Configure the backend
@@ -148,7 +148,61 @@ frontend/
 ├── src/ts/poke/    # websocket client (types are generated)
 ├── views/          # Go HTML templates
 └── public/css/     # Tailwind source
+
+deploy/k8s/         # Kubernetes manifests, synced by Argo CD
+.gitea/workflows/   # Gitea Actions: build, scan, publish, bump the image
 ```
+
+---
+
+## 🚀 Deployment
+
+The app runs on a two-node k3s cluster ("gentoo") as `spyal.thanaspapa.com`.
+Nothing is deployed by hand: pushing to `main` is the deploy.
+
+1. Gitea Actions (`.gitea/workflows/build-and-scan.yaml`) runs on the
+   self-hosted `gitea-buildah` runner. It builds the image with buildah, scans
+   it with Trivy, pushes it to the in-cluster Zot registry as
+   `registry.gentoo.lan/frontends/spyal:<sha>`, and commits
+   `deploy/k8s/.argocd-source-spyal.yaml` back to `main` pinning that tag.
+2. Argo CD watches `deploy/k8s` and syncs it (`prune` and `selfHeal` are on, so
+   editing live objects with `kubectl` gets reverted — change the manifests).
+
+**The public hostname is a build input, not just an Ingress setting.**
+`frontend/scripts/build/environment.sh` rewrites `HOST` in
+`src/ts/config/config.ts`, so the origin the browser talks to (including the
+`wss://…/poked` websocket) is compiled into the bundle. It comes from the
+`DOMAIN` build arg, set in the workflow. Changing the hostname means a rebuild.
+
+Runtime config splits three ways:
+
+- `deploy/k8s/configmap.yaml` — non-secret settings: `ENV`, `STAGE`, the
+  `*_DIR` paths, `LOG_FILE`.
+- the `spyal-app` Secret — `TOKEN_SECRET`, plus the `USERNAME`/`PASSWORD` pair
+  guarding `/metrics`.
+- the `spyal-db` and `spyal-redis` Secrets — `DATABASE_URL` and `REDIS_URL`,
+  each assembled around its password.
+
+The Secrets are not in git. They are produced by the Vault Secrets Operator from
+`secret/spyal/*` (and the shared `secret/redis/auth`) — the `VaultStaticSecret`
+manifests live in the homelab repo at `apps/secrets/vault-sync/`.
+
+### One-time setup outside these repos
+
+Everything below is out-of-band and has no GitOps trail:
+
+- **Vault**: write `secret/spyal/app` (`TOKEN_SECRET`, `USERNAME`, `PASSWORD`),
+  `secret/spyal/db` (`username=spyal`, `password=…`, keep it alphanumeric — it
+  is interpolated into a DSN) and `secret/spyal/zot-pull`
+  (`.dockerconfigjson`). Create the Kubernetes auth roles `spyal` (ServiceAccount
+  `vault-sync` in namespace `spyal`) and `spyal-db` (ServiceAccount
+  `spyal-db-sync` in namespace `databases`) with policies scoped to those paths.
+- **Gitea**: set the repo secrets `ZOT_USERNAME`, `ZOT_PASSWORD` and
+  `GITEA_TOKEN` (the token needs write access so the workflow can push the image
+  override commit).
+- **Cloudflare Zero Trust**: add the public hostname `spyal.thanaspapa.com` to
+  the `thanaspapa.com` tunnel, pointing at Traefik. The tunnels are remotely
+  managed, so this only exists in the dashboard.
 
 ---
 

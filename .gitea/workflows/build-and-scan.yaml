@@ -1,0 +1,167 @@
+name: build-and-scan
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      # The image-override commit this workflow pushes must not retrigger it.
+      - ".argocd-source-*.yaml"
+      - "deploy/k8s/**"
+
+jobs:
+  image:
+    runs-on: gitea-buildah
+    env:
+      REGISTRY: registry.gentoo.lan
+      # Hardcoded rather than derived from the repository name: the repo is
+      # `Spyal` and OCI reference names must be lowercase.
+      IMAGE_REPO: frontends/spyal
+      ZOT_USERNAME: ${{ secrets.ZOT_USERNAME }}
+      ZOT_PASSWORD: ${{ secrets.ZOT_PASSWORD }}
+      GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+
+      # scripts/build/environment.sh rewrites HOST in src/ts/config/config.ts, so
+      # the public origin is compiled into the browser bundle and the image is
+      # environment-specific. Changing the hostname means rebuilding, not just
+      # editing the Ingress.
+      DOMAIN: spyal.thanaspapa.com
+
+    steps:
+      - name: Checkout
+        shell: sh
+        run: |
+          git init .
+          GITEA_URL="${GITEA_INSTANCE_URL:-$GITHUB_SERVER_URL}"
+          GITEA_URL="${GITEA_URL%/}"
+          git remote add origin "${GITEA_URL}/${GITHUB_REPOSITORY}.git"
+          git config --global --add safe.directory "$PWD"
+
+          if [ -n "${GITEA_TOKEN:-}" ]; then
+            git -c "http.extraHeader=Authorization: token ${GITEA_TOKEN}" fetch --depth 1 origin "${GITHUB_SHA}"
+          else
+            git fetch --depth 1 origin "${GITHUB_SHA}"
+          fi
+
+          git checkout --detach FETCH_HEAD
+
+      - name: Configure registry auth
+        shell: sh
+        run: |
+          set -eu
+
+          # crane and trivy read $DOCKER_CONFIG; buildah is pointed at the same
+          # file via REGISTRY_AUTH_FILE in the build step.
+          export DOCKER_CONFIG="$HOME/.docker"
+          mkdir -p "$DOCKER_CONFIG"
+
+          ZOT_USERNAME="$(printf '%s' "$ZOT_USERNAME" | tr -d '\r\n')"
+          ZOT_PASSWORD="$(printf '%s' "$ZOT_PASSWORD" | tr -d '\r\n')"
+
+          AUTH="$(printf '%s:%s' "$ZOT_USERNAME" "$ZOT_PASSWORD" | base64 | tr -d '\r\n')"
+
+          cat > "$DOCKER_CONFIG/config.json" <<EOF
+          {"auths":{"${REGISTRY}":{"auth":"${AUTH}"}}}
+          EOF
+
+          echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
+
+          test -s "$DOCKER_CONFIG/config.json"
+          grep -q "\"${REGISTRY}\"" "$DOCKER_CONFIG/config.json"
+          grep -q '"auths"' "$DOCKER_CONFIG/config.json"
+
+      - name: Build and push immutable image
+        shell: sh
+        run: |
+          set -eu
+
+          export DOCKER_CONFIG="$HOME/.docker"
+          export REGISTRY_AUTH_FILE="${DOCKER_CONFIG}/config.json"
+
+          IMAGE="${REGISTRY}/${IMAGE_REPO}:${GITHUB_SHA}"
+
+          test -f "${PWD}/Dockerfile"
+          test -s "${REGISTRY_AUTH_FILE}"
+
+          # buildah (via Go's containers/image) honours SSL_CERT_FILE, which the
+          # runner sets to the gentoo CA *only*. That breaks pulling the
+          # golang/oven-sh base images from docker.io (no public roots). Build a
+          # combined bundle (public roots + gentoo CA) so the same process can
+          # pull from docker.io and push to registry.gentoo.lan.
+          COMBINED_CA=/tmp/ca-combined.crt
+          cat /etc/ssl/certs/ca-certificates.crt "${SSL_CERT_FILE}" > "${COMBINED_CA}"
+          export SSL_CERT_FILE="${COMBINED_CA}"
+
+          # chroot isolation + vfs so the build needs no user namespaces and no
+          # /dev/fuse (baseline PodSecurity). --network host reuses the pod's
+          # network (netns=host in containers.conf), avoiding rootless network
+          # setup.
+          buildah bud \
+            --isolation chroot \
+            --storage-driver vfs \
+            --network host \
+            --file "${PWD}/Dockerfile" \
+            --tag "${IMAGE}" \
+            --build-arg "DOMAIN=${DOMAIN}" \
+            "${PWD}"
+
+          # zot only accepts OCI manifests (docker v2s2 is rejected with 415).
+          buildah push --storage-driver vfs --format oci "${IMAGE}"
+
+          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
+
+      - name: Scan image with Trivy
+        shell: sh
+        # The final stage is FROM scratch, so the only thing in the image is the
+        # Go binary and its static assets — there is no distro package layer to
+        # carry unfixable CVEs. Failing the build on HIGH/CRITICAL is therefore
+        # actionable here, unlike in the php-based repos.
+        run: |
+          trivy image \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            "${IMAGE}"
+
+      - name: Resolve image digest
+        shell: sh
+        run: |
+          DIGEST="$(crane digest "${IMAGE}")"
+          echo "IMAGE_DIGEST=${DIGEST}" >> "$GITHUB_ENV"
+          echo "Immutable image: ${REGISTRY}/${IMAGE_REPO}@${DIGEST}"
+
+      - name: Publish branch convenience tag
+        shell: sh
+        run: |
+          MAIN_IMAGE="${REGISTRY}/${IMAGE_REPO}:main"
+          crane copy "${IMAGE}" "${MAIN_IMAGE}"
+
+      - name: Update Argo CD image override
+        shell: sh
+        run: |
+          set -eu
+
+          # Must match the Argo CD Application's name (clusters/gentoo/apps/spyal.yaml
+          # in the homelab repo), which is lowercase while the repo is `Spyal`.
+          APP_NAME=spyal
+          OVERRIDE_FILE="deploy/k8s/.argocd-source-${APP_NAME}.yaml"
+
+          mkdir -p deploy/k8s
+          cat > "${OVERRIDE_FILE}" <<EOF
+          kustomize:
+            images:
+              - ${REGISTRY}/${IMAGE_REPO}=${IMAGE}
+          EOF
+
+          git config user.name "gitea-actions"
+          git config user.email "gitea-actions@gentoo.lan"
+          git add "${OVERRIDE_FILE}"
+
+          if git diff --cached --quiet; then
+            echo "Argo CD image override already points at ${IMAGE}"
+            exit 0
+          fi
+
+          git commit -m "chore(deploy): update ${APP_NAME} image"
+          git -c "http.extraHeader=Authorization: token ${GITEA_TOKEN}" push origin HEAD:main

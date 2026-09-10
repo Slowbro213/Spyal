@@ -390,6 +390,12 @@ nav a {
   cursor: pointer;
 }
 
+@media (min-width: 768px) {
+  .nav-toggle {
+    display: none;
+  }
+}
+
 .mobile-menu {
   background: var(--background-light);
   border-top: 1px solid var(--border-accent);

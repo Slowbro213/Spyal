@@ -45,33 +45,31 @@ export class LoginButton extends HTMLElement {
           position: fixed;
           inset: 0;
           background: rgba(0, 0, 0, 0.72);
+          backdrop-filter: blur(6px);
+          -webkit-backdrop-filter: blur(6px);
           z-index: 9999;
         }
         .overlay.show {
           display: flex;
-          align-items: flex-end;
+          align-items: center;
           justify-content: center;
-          padding: 0;
-        }
-        @media (min-width: 480px) {
-          .overlay.show {
-            align-items: center;
-            padding: 1rem;
-          }
+          padding: 1rem;
         }
         .modal {
           width: 100%;
           max-width: 420px;
-          max-height: 90vh;
+          max-height: calc(100vh - 2rem);
+          max-height: calc(100dvh - 2rem);
           overflow-y: auto;
           background: var(--background-light, #1b1b1f);
           color: var(--text-primary, #f4f4f5);
           border: 1px solid var(--border-accent, #2f2f37);
-          border-radius: 16px 16px 0 0;
+          border-radius: 14px;
           padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+          margin: auto;
         }
         @media (min-width: 480px) {
-          .modal { border-radius: 14px; padding: 1.5rem; }
+          .modal { padding: 1.5rem; }
         }
         .modal h3 { margin: 0 0 1rem; font-size: 1.125rem; }
         .field { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 1rem; }

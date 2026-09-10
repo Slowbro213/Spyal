@@ -1,62 +1,81 @@
-{{ define "title" }}Spyfall Shqip - Krijo Lojë{{ end }} {{ define "content" }}
+{{ define "title" }}Krijo lojë - Spyal{{ end }} {{ define "description" }}Krijo
+një lojë Spyal: online me kod dhome për miqtë kudo, ose lokale në një pajisje të
+vetme duke kaluar telefonin nga dora në dorë.{{ end }} {{ define "content" }}
 <section class="hero">
   <div class="container mx-auto px-4 text-center">
-    <span class="hero-emoji">🎮</span>
-    <h1 class="hero-text mt-4 min-h-20">Krijo Lojë të Re</h1>
+    <svg class="icon icon-hero" aria-hidden="true">
+      <use href="#i-gamepad" />
+    </svg>
+    <h1 class="hero-text mt-4">Krijo Lojë të Re</h1>
     <p
-      class="hero-text mt-4 text-xl md:text-2xl max-w-2xl mx-auto"
+      class="hero-text mx-auto mt-4 max-w-2xl text-lg md:text-xl"
       style="color: var(--text-secondary)"
     >
-      Zgjidhni mënyrën tuaj për të luajtur Spyfall - në distancë me miqtë ose
-      lokalisht në një pajisje!
+      Zgjidhni mënyrën tuaj për të luajtur - në distancë me miqtë ose lokalisht
+      në një pajisje.
     </p>
   </div>
 </section>
 
-<section id="krijo" class="container mx-auto px-4 py-16">
-  <h2 class="text-center mb-12">Zgjidhni Llojin e Lojës</h2>
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-    <div class="feature-card">
-      <span class="text-5xl" style="color: var(--primary-teal)">🌐</span>
+<section id="krijo" class="container mx-auto px-4">
+  <h2 class="mb-8 text-center">Zgjidhni Llojin e Lojës</h2>
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+    <div class="feature-card flex flex-col">
+      <svg
+        class="icon icon-xl"
+        aria-hidden="true"
+        style="color: var(--primary-teal)"
+      >
+        <use href="#i-globe" />
+      </svg>
       <h3 class="mt-4">Lojë në Distancë</h3>
       <p class="mt-2" style="color: var(--text-secondary)">
         Krijo një lojë online dhe fto miqtë të bashkohen nga kudo. Perfekte për
-        grupe të shpërndara!
+        grupe të shpërndara.
       </p>
-      <div class="mt-6">
-        <smart-link prefetch="load" href="/create/remote" class="btn-primary">
-          <span class="mr-2">📡</span> Krijo Lojë Online
-        </smart-link>
-      </div>
+      <smart-link
+        prefetch="load"
+        href="/create/remote"
+        class="btn-primary mt-6 w-full"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#i-broadcast" /></svg>
+        Krijo Lojë Online
+      </smart-link>
     </div>
-    <div class="feature-card">
-      <span class="text-5xl" style="color: var(--accent-violet)">📱</span>
-      <h3 class="mt-4">Lojë Lokale (Pass and Play)</h3>
+    <div class="feature-card flex flex-col">
+      <svg
+        class="icon icon-xl"
+        aria-hidden="true"
+        style="color: var(--accent-violet)"
+      >
+        <use href="#i-phone" />
+      </svg>
+      <h3 class="mt-4">Lojë Lokale</h3>
       <p class="mt-2" style="color: var(--text-secondary)">
-        Luaj në një pajisje të vetme, duke kaluar pajisjen mes lojtarëve. Ideale
-        për takime në grup!
+        Luaj në një pajisje të vetme, duke e kaluar mes lojtarëve. Ideale për
+        takime në grup.
       </p>
-      <div class="mt-6">
-        <smart-link prefetch="load" href="/create/local" class="btn-secondary">
-          <span class="mr-2">🎲</span> Krijo Lojë Lokale
-        </smart-link>
-      </div>
+      <smart-link
+        prefetch="load"
+        href="/create/local"
+        class="btn-secondary mt-6 w-full"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#i-dice" /></svg>
+        Krijo Lojë Lokale
+      </smart-link>
     </div>
   </div>
 </section>
 
-<section class="container mx-auto px-4 py-12 text-center">
-  <p class="text-lg max-w-3xl mx-auto" style="color: var(--text-secondary)">
-    Të dyja opsionet ofrojnë argëtim të garantuar! Zgjidhni
-    <strong>Lojë në Distancë</strong> për të lidhur miqtë në internet, ose
-    <strong>Lojë Lokale</strong> për një përvojë klasike Spyfall në një dhomë.
+<section class="container mx-auto px-4 text-center">
+  <p class="mx-auto max-w-3xl text-lg" style="color: var(--text-secondary)">
+    Zgjidhni <strong>Lojë në Distancë</strong> për të lidhur miqtë në internet,
+    ose <strong>Lojë Lokale</strong> për një përvojë klasike në një dhomë.
   </p>
   <div class="mt-8">
-    <smart-link
-      href="/"
-      class="text-[var(--primary-teal)] hover:text-[var(--primary-teal-dark)] transition-colors duration-200"
-    >
-      ← Kthehu në Faqen Kryesore
+    <smart-link href="/" class="btn-secondary">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>
+      Kthehu në Faqen Kryesore
     </smart-link>
   </div>
 </section>

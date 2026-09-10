@@ -22,85 +22,117 @@ export class LoginButton extends HTMLElement {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 0.5rem 1rem;
-          border-radius: 0.75rem;
+          min-height: var(--control-height, 2.875rem);
+          padding: 0.5rem 1.25rem;
+          font: inherit;
+          font-size: 1rem;
           font-weight: 600;
-          background: var(--btn-bg, #34d399);
-          color: var(--btn-fg, #000);
+          border-radius: var(--radius, 0.625rem);
+          background: var(--primary-teal, #14b8a6);
+          color: #06201d;
           cursor: pointer;
           border: none;
         }
         .login-btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
+        .login-btn:focus-visible, .btn:focus-visible, input:focus-visible {
+          outline: 2px solid var(--primary-teal, #14b8a6);
+          outline-offset: 2px;
+        }
+
         /* modal */
         .overlay {
-          display: none;               /* hidden by default */
-          position: fixed;             /* fixed relative to viewport */
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;               /* full viewport height */
-          background: rgba(0, 0, 0);
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.72);
           z-index: 9999;
-        
         }
         .overlay.show {
-        display: flex;
-        align-items: center;         /* vertical centering */
-        justify-content: center;     /* horizontal centering */
-      
-        padding: 1rem;
-        box-sizing: border-box;
- }
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          padding: 0;
+        }
+        @media (min-width: 480px) {
+          .overlay.show {
+            align-items: center;
+            padding: 1rem;
+          }
+        }
         .modal {
           width: 100%;
           max-width: 420px;
-          background: var(--card-bg, #0b1220);
-          color: var(--text, #fff);
-          border-radius: 12px;
-          padding: 1.25rem;
-          box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+          max-height: 90vh;
+          overflow-y: auto;
+          background: var(--background-light, #1b1b1f);
+          color: var(--text-primary, #f4f4f5);
+          border: 1px solid var(--border-accent, #2f2f37);
+          border-radius: 16px 16px 0 0;
+          padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
         }
-        .modal h3 { margin: 0 0 1rem 0; font-size: 1.125rem; }
-        .field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
+        @media (min-width: 480px) {
+          .modal { border-radius: 14px; padding: 1.5rem; }
+        }
+        .modal h3 { margin: 0 0 1rem; font-size: 1.125rem; }
+        .field { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 1rem; }
+        .field label { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary, #a1a1aa); }
         input[type="text"], input[type="password"] {
-          padding: 0.5rem 0.75rem;
-          border-radius: 8px;
-          border: 1px solid rgba(255,255,255,0.06);
-          background: rgba(255,255,255,0.02);
+          min-height: var(--control-height, 2.875rem);
+          padding: 0.625rem 0.875rem;
+          font: inherit;
+          font-size: 1rem;
+          border-radius: var(--radius, 0.625rem);
+          border: 1px solid var(--border-accent, #2f2f37);
+          background: var(--background-dark, #131316);
           color: inherit;
           outline: none;
+          appearance: none;
         }
-        .actions { display:flex; gap:0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
+        input:focus { border-color: var(--primary-teal, #14b8a6); }
+        .actions {
+          display: flex;
+          flex-direction: column-reverse;
+          gap: 0.5rem;
+          margin-top: 1.25rem;
+        }
+        @media (min-width: 480px) {
+          .actions { flex-direction: row; justify-content: flex-end; }
+        }
         .btn {
-          padding: 0.5rem 0.75rem;
-          border-radius: 8px;
+          min-height: var(--control-height, 2.875rem);
+          padding: 0.625rem 1.25rem;
+          font: inherit;
+          font-size: 1rem;
+          border-radius: var(--radius, 0.625rem);
           font-weight: 600;
           cursor: pointer;
-          border: none;
+          border: 1px solid transparent;
         }
-        .btn.secondary { background: transparent; color: var(--text-secondary, #ccc); }
-        .btn.primary { background: var(--btn-bg, #34d399); color: var(--btn-fg, #000); }
-        @media (max-width: 480px) {
-          .modal { padding: 1rem; border-radius: 10px; }
+        .btn.secondary {
+          background: transparent;
+          color: var(--text-secondary, #a1a1aa);
+          border-color: var(--border-strong, #3f3f47);
         }
+        .btn.primary { background: var(--primary-teal, #14b8a6); color: #06201d; }
       </style>
 
-      <button class="login-btn" part="button" type="button">Login</button>
+      <button class="login-btn" part="button" type="button">Hyr</button>
 
-      <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Hyr">
         <div class="modal" role="document">
-          <h3>Login</h3>
+          <h3>Hyr</h3>
           <div class="field">
-            <label>Username</label>
-            <input id="username" type="text" autocomplete="username" />
+            <label for="username">Pseudonimi</label>
+            <input id="username" type="text" autocomplete="username"
+              autocapitalize="none" autocorrect="off" spellcheck="false" />
           </div>
           <div class="field">
-            <label>Password</label>
+            <label for="password">Fjalëkalimi</label>
             <input id="password" type="password" autocomplete="current-password" />
           </div>
           <div class="actions">
-            <button class="btn secondary" id="cancel">Anulo</button>
-            <button class="btn primary" id="confirm">Login</button>
+            <button class="btn secondary" id="cancel" type="button">Anulo</button>
+            <button class="btn primary" id="confirm" type="button">Hyr</button>
           </div>
         </div>
       </div>
@@ -138,7 +170,7 @@ export class LoginButton extends HTMLElement {
 
     document.addEventListener('auth:expire', (() => {
       this.loggedIn = false;
-      this.buttonEl.textContent = 'Login';
+      this.buttonEl.textContent = 'Hyr';
       this.buttonEl.setAttribute('aria-disabled', 'false');
     }) as EventListener);
 
@@ -211,7 +243,7 @@ export class LoginButton extends HTMLElement {
           message: txt || 'Gabim gjatë autentikimit',
         });
         this.submitBtn.disabled = false;
-        this.submitBtn.textContent = 'Login';
+        this.submitBtn.textContent = 'Hyr';
         return;
       }
 

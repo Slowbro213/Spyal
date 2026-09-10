@@ -3,6 +3,7 @@ import { Countdown, RevealCard } from '@alspy/game';
 import type { WordPair } from '@alspy/game';
 import { Importance, initToast, Level } from '@alspy/services/toast';
 import { log } from '@alspy/spa';
+import { icon } from '@alspy/utils/icon';
 
 const MIN_PLAYERS = 3;
 const PAIR_BATCH = 12;
@@ -89,13 +90,14 @@ class LocalGame {
         row.className = 'player-row';
 
         const name = document.createElement('span');
-        name.className = 'py-1 px-2';
+        name.className = 'player-name';
         name.textContent = p.name;
 
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'btn-danger text-sm px-3 py-1';
+        remove.className = 'btn-danger shrink-0 !min-h-9 !px-3 !py-1 text-sm';
         remove.textContent = 'Hiq';
+        remove.setAttribute('aria-label', `Hiq ${p.name}`);
         remove.addEventListener('click', () => this.removePlayer(i));
 
         row.append(name, remove);
@@ -214,10 +216,8 @@ class LocalGame {
 
         const name = document.createElement('span');
         name.textContent = p.name;
-        const mark = document.createElement('span');
-        mark.textContent = '🗳️';
 
-        btn.append(name, mark);
+        btn.append(name, icon('vote'));
         btn.addEventListener('click', () => this.finish(i));
         return btn;
       })
@@ -245,7 +245,10 @@ class LocalGame {
     el('#local-result-spy-word').textContent = this.pair?.spyWord ?? '—';
 
     const headline = el('#local-result-headline');
-    headline.textContent = caught ? '🎉 Spiuni u kap!' : '🕵️ Spiuni shpëtoi!';
+    headline.replaceChildren(
+      icon(caught ? 'trophy' : 'spy'),
+      document.createTextNode(caught ? 'Spiuni u kap!' : 'Spiuni shpëtoi!')
+    );
     headline.style.color = caught
       ? 'var(--primary-teal)'
       : 'var(--secondary-coral)';
@@ -269,7 +272,9 @@ class LocalGame {
         row.className = p.isSpy ? 'player-row is-spy' : 'player-row';
 
         const name = document.createElement('span');
-        name.textContent = p.isSpy ? `🕵️ ${p.name}` : p.name;
+        name.className = 'player-name';
+        if (p.isSpy) name.append(icon('spy'));
+        name.append(p.name);
 
         const score = document.createElement('span');
         score.className = 'score-pill';

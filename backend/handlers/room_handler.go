@@ -222,6 +222,7 @@ func (rh *RoomHandler) hydration(
 		"minPlayers":  models.MinPlayers,
 		"spyNumber":   snap.Game.SpyNumber,
 		"status":      snap.Round.Status,
+		"roundID":     snap.Round.ID,
 		"roundNumber": snap.Round.RoundNumber,
 		"endsAt":      unixMilli(snap.Round.EndsAt),
 		"voteEndsAt":  unixMilli(snap.Round.VoteEndsAt),

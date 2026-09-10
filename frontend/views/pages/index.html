@@ -1,75 +1,71 @@
-{{ define "title" }}Spyfall Shqip - Loja Më Argëtuese e Fshehjes dhe Zbulimit{{
-end }} {{ define "content" }}
+{{ define "title" }}Spyal - Spyfall në shqip, luaj falas online{{ end }} {{
+define "description" }}Luaj Spyfall në shqip me 3-10 lojtarë. Krijo një dhomë
+online dhe fto miqtë, ose luaj lokalisht duke kaluar një telefon nga dora në
+dorë. Falas, pa regjistrim të detyrueshëm.{{ end }} {{ define "content" }}
 <section class="hero">
   <div class="container mx-auto px-4 text-center">
-    <span class="hero-emoji">🕵️</span>
+    <svg class="icon icon-hero" aria-hidden="true"><use href="#i-spy" /></svg>
     <h1 class="hero-text mt-4">Spyal</h1>
     <p
-      class="hero-text mt-4 text-xl md:text-2xl text-gray-300 max-w-2xl mx-auto"
+      class="hero-text mx-auto mt-4 max-w-2xl text-lg md:text-xl"
+      style="color: var(--text-secondary)"
     >
-      Një lojë deduktimi dhe mashtrimi ku 5-10 lojtarë përpiqen të zbulojnë
+      Një lojë deduktimi dhe mashtrimi ku 3-10 lojtarë përpiqen të zbulojnë
       spiunin... ose të fshihen nëse janë spiun!
     </p>
     <div
-      class="mt-8 flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-6"
+      class="mx-auto mt-8 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center"
     >
       <smart-link prefetch="load" href="/create" class="btn-primary">
-        <span class="mr-2">🎮</span> Krijo Lojë
+        <svg class="icon" aria-hidden="true"><use href="#i-gamepad" /></svg>
+        Krijo Lojë
       </smart-link>
       <smart-link prefetch="load" href="/games" class="btn-secondary">
-        <span class="mr-2">🤝</span> Bashkohu
+        <svg class="icon" aria-hidden="true"><use href="#i-handshake" /></svg>
+        Bashkohu
       </smart-link>
     </div>
   </div>
 </section>
+
 <section id="lojërat" class="container mx-auto px-4">
-  <h2 class="text-center mb-8">Lojëra Aktive</h2>
+  <h2 class="mb-8 text-center">Lojëra Aktive</h2>
 
   {{ $rooms := .Rooms }} {{ $cap := .RoomsCap }} {{ $show := len $rooms }} {{ if
   gt $show 0 }}
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 md:gap-6">
     {{ range $i, $room := $rooms }} {{ if lt $i $cap }}
-    <article
-      class="group relative bg-[var(--background-light)] border border-[var(--border-accent)]/30 rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:border-[var(--primary-teal)] transition-all duration-300"
-    >
-      <div class="flex items-start justify-between mb-4">
-        <h2
-          class="text-xl font-bold text-[var(--text-primary)] group-hover:text-[var(--primary-teal)] transition-colors"
-        >
-          {{ .Name }}
-        </h2>
-        <span
-          class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400"
-        >
-          Aktive
-        </span>
+    <article class="room-card flex flex-col">
+      <div class="mb-4 flex items-start justify-between gap-3">
+        <h2 class="min-w-0 truncate text-lg font-bold">{{ .Name }}</h2>
+        <span class="badge shrink-0">Aktive</span>
       </div>
 
-      <ul class="space-y-2 text-sm text-[var(--text-secondary)] mb-5">
-        <li class="flex items-center gap-2">
-          <span class="text-[var(--primary-teal)]">🕵️</span>
+      <ul class="stat-list mb-5">
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="#i-spy" /></svg>
           Spiunë për lojë:
-          <span class="font-semibold text-[var(--text-primary)]"
+          <span class="font-semibold" style="color: var(--text-primary)"
             >{{ .SpyNumber }}</span
           >
         </li>
-        <li class="flex items-center gap-2">
-          <span class="text-[var(--secondary-coral)]">👥</span>
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="#i-users" /></svg>
           Maks. lojtarë:
-          <span class="font-semibold text-[var(--text-primary)]"
+          <span class="font-semibold" style="color: var(--text-primary)"
             >{{ .MaxPlayers }}</span
           >
         </li>
-        <li class="flex items-center gap-2">
-          <span class="text-[var(--accent-violet)]">🕒</span>
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg>
           Krijuar:
-          <span class="font-semibold text-[var(--text-primary)]"
+          <span class="font-semibold" style="color: var(--text-primary)"
             >{{ .CreatedAt.Format "15:04" }}</span
           >
         </li>
       </ul>
 
-      <smart-link href="/room/{{ .RoomID }}" class="btn-primary">
+      <smart-link href="/room/{{ .RoomID }}" class="btn-primary mt-auto w-full">
         Hyj në dhomë
       </smart-link>
     </article>
@@ -77,63 +73,91 @@ end }} {{ define "content" }}
   </div>
 
   {{ if gt $show $cap }}
-  <div class="text-center mt-8">
+  <div class="mt-8 text-center">
     <smart-link prefetch="load" href="/games" class="btn-secondary">
-      <span class="mr-2">👀</span> Shiko më shumë
+      <svg class="icon" aria-hidden="true"><use href="#i-eye" /></svg>
+      Shiko më shumë
     </smart-link>
   </div>
   {{ end }} {{ else }}
-  <p class="text-center text-gray-400">Asnjë lojë aktive për momentin.</p>
+  <p class="text-center" style="color: var(--text-secondary)">
+    Asnjë lojë aktive për momentin.
+  </p>
   {{ end }}
 </section>
+
 <section id="veçoritë" class="container mx-auto px-4">
-  <h2 class="text-center mb-12">Pse të luash Spyfall?</h2>
-  <p class="text-center text-lg text-gray-300 mb-8">
+  <h2 class="mb-3 text-center">Pse të luash Spyal?</h2>
+  <p class="mb-10 text-center text-lg" style="color: var(--text-secondary)">
     Një eksperiencë unike sociale dhe strategjike
   </p>
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
     <div class="feature-card">
-      <span class="text-4xl text-emerald-400">🔍</span>
+      <svg
+        class="icon icon-xl"
+        aria-hidden="true"
+        style="color: var(--primary-teal)"
+      >
+        <use href="#i-search" />
+      </svg>
       <h3 class="mt-4">Testoni Vëzhgimin</h3>
-      <p class="mt-2 text-gray-300">
+      <p class="mt-2" style="color: var(--text-secondary)">
         Përdorni pyetje të zgjuara dhe vëzhgimin tuaj për të zbuluar spiunin
         midis grupit.
       </p>
     </div>
     <div class="feature-card">
-      <span class="text-4xl text-violet-400">🎭</span>
+      <svg
+        class="icon icon-xl"
+        aria-hidden="true"
+        style="color: var(--accent-violet)"
+      >
+        <use href="#i-masks" />
+      </svg>
       <h3 class="mt-4">Zhvilloni Maskën</h3>
-      <p class="mt-2 text-gray-300">
+      <p class="mt-2" style="color: var(--text-secondary)">
         Nëse jeni spiuni, duhet të bëni shumë pyetje pa u zbuluar.
       </p>
     </div>
     <div class="feature-card">
-      <span class="text-4xl text-amber-400">⏱️</span>
+      <svg
+        class="icon icon-xl"
+        aria-hidden="true"
+        style="color: var(--secondary-coral)"
+      >
+        <use href="#i-timer" />
+      </svg>
       <h3 class="mt-4">Kohë e Kufizuar</h3>
-      <p class="mt-2 text-gray-300">
-        Vetëm 8 minuta për të zbuluar spiunin - presioni është pjesë e lojës!
+      <p class="mt-2" style="color: var(--text-secondary)">
+        Vetëm disa minuta për të zbuluar spiunin - presioni është pjesë e lojës!
       </p>
     </div>
   </div>
 </section>
 
 <section id="si-luhet" class="container mx-auto px-4">
-  <h2 class="text-center mb-12">Si të luhet?</h2>
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+  <h2 class="mb-10 text-center">Si të luhet?</h2>
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
     <div class="feature-card">
       <h3 class="mb-4">Për Lojtarët</h3>
-      <ol class="list-decimal list-inside space-y-2 text-gray-300">
-        <li>Secili merr një vendndodhje të fshehtë (përveç spiunit)</li>
-        <li>Bëni pyetje për të kuptuar se kush nuk e di vendndodhjen</li>
+      <ol
+        class="list-inside list-decimal space-y-2"
+        style="color: var(--text-secondary)"
+      >
+        <li>Secili merr të njëjtën fjalë të fshehtë, përveç spiunit</li>
+        <li>Bëni pyetje për të kuptuar se kush nuk e di fjalën</li>
         <li>Votoni për spiunin para se të skadojë koha</li>
       </ol>
     </div>
     <div class="feature-card">
       <h3 class="mb-4">Për Spiunin</h3>
-      <ol class="list-decimal list-inside space-y-2 text-gray-300">
-        <li>Nuk e dini vendndodhjen - duhet të gjeni</li>
+      <ol
+        class="list-inside list-decimal space-y-2"
+        style="color: var(--text-secondary)"
+      >
+        <li>Ju merrni një fjalë të ngjashme, jo atë të vërtetën</li>
         <li>Bëni pyetje që të mos dukeni i dyshimtë</li>
-        <li>Përpiquni të merrni mend vendndodhjen ose të shpëtoni</li>
+        <li>Përpiquni të merrni me mend fjalën ose të shpëtoni</li>
       </ol>
     </div>
   </div>

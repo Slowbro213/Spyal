@@ -1,1 +1,14 @@
-{{ define "base" }} {{ block "content" . }}{{ end }} {{ end }}
+{{ define "base" }}
+<!--
+  Head data for the SPA layer, which swaps only <main> and would otherwise
+  leave the document title and description frozen on the first server render.
+  loadPage reads these and removes the node. Values sit in text nodes rather
+  than attributes so the template blocks need no nested quoting.
+-->
+<div id="page-meta" hidden>
+  <span data-key="title">{{ block "title" . }}Spyal - Spyfall në shqip{{ end }}</span>
+  <span data-key="description">{{ block "description" . }}Spyal është Spyfall në shqip: një lojë deduktimi për 3-10 lojtarë, online ose në një pajisje të vetme.{{ end }}</span>
+  <span data-key="canonical">{{ .CanonicalURL }}</span>
+</div>
+{{ block "content" . }}{{ end }}
+{{ end }}

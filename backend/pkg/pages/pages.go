@@ -20,6 +20,10 @@ var (
 	PageRoom   string
 
 	CompRoom string
+
+	// PartialIcons is appended to every render; the layout calls it as
+	// "icon-sprite".
+	PartialIcons string
 )
 
 func Init() error {
@@ -40,6 +44,8 @@ func Init() error {
 	PageRoom = viewsDir + "pages/room.html"
 
 	CompRoom = viewsDir + "components/room.html"
+
+	PartialIcons = viewsDir + "layouts/icons.html"
 
 	return nil
 }

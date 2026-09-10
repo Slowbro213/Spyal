@@ -15,6 +15,7 @@ import type {
 } from '@alspy/game';
 import { Importance, initToast, Level } from '@alspy/services/toast';
 import { log, navigateToPage } from '@alspy/spa';
+import { icon } from '@alspy/utils/icon';
 
 type Phase = 'waiting' | 'round' | 'vote' | 'results';
 
@@ -38,6 +39,13 @@ class Room {
   private voteTimer: Countdown;
   private players: Player[];
   private teardown: Array<() => void> = [];
+  /**
+   * The round the card is currently holding a word for. RoundStartEvent and
+   * RoleEvent travel on independent server channels, so the role can land
+   * first; without this the round-start handler would wipe the word it just
+   * received and the card would stay blank until a reload.
+   */
+  private roleRoundID: number | null = null;
 
   constructor(state: RoomState) {
     this.state = state;
@@ -80,6 +88,7 @@ class Room {
     // from the hydration payload instead. The card is left sealed either way -
     // reloading should not flash your word at whoever is sitting next to you.
     if (this.state.role) {
+      this.roleRoundID = this.state.roundID ?? null;
       this.reveal.setRole({
         word: this.state.role.word,
         isSpy: this.state.role.isSpy,
@@ -114,16 +123,18 @@ class Room {
     this.channel.spy(EventName.Roundstartevent, (p: RoundStartPayload) => {
       this.players = p.players ?? this.players;
       this.reveal.close();
+      // Only wipe the card if the word it holds belongs to an older round.
+      if (this.roleRoundID !== p.round_id) this.reveal.clear();
       this.renderPlayers();
 
       el<HTMLElement>('#round-number').textContent = String(p.round_number);
-      el<HTMLElement>('#reveal-note').textContent = '';
       this.show('round');
       this.roundTimer.start(p.ends_at, p.duration);
     });
 
     // Only this browser ever receives its own role.
     this.channel.spy(EventName.Roleevent, (p: RolePayload) => {
+      this.roleRoundID = p.round_id;
       this.reveal.setRole({ word: p.word, isSpy: p.is_spy });
     });
 
@@ -235,7 +246,7 @@ class Room {
         row.className = 'player-row';
 
         const name = document.createElement('span');
-        name.className = 'py-1 px-2';
+        name.className = 'player-name';
         name.textContent =
           p.user_id === this.state.userID ? `${p.username} (ti)` : p.username;
 
@@ -257,9 +268,11 @@ class Room {
     if (start) {
       const enough = this.players.length >= this.state.minPlayers;
       start.disabled = !enough;
-      start.textContent = enough
-        ? '🚀 Fillo Lojën'
-        : `Duhen ${this.state.minPlayers} lojtarë`;
+      start.replaceChildren();
+      if (enough) start.append(icon('play'));
+      start.append(
+        enough ? 'Fillo Lojën' : `Duhen ${this.state.minPlayers} lojtarë`
+      );
     }
   }
 
@@ -281,10 +294,8 @@ class Room {
 
           const name = document.createElement('span');
           name.textContent = p.username;
-          const mark = document.createElement('span');
-          mark.textContent = '🗳️';
 
-          btn.append(name, mark);
+          btn.append(name, icon('vote'));
           btn.addEventListener('click', () => this.castVote(p.user_id, list));
           return btn;
         })
@@ -319,10 +330,10 @@ class Room {
     const detail = el<HTMLElement>('#result-detail');
 
     if (p.spy_caught) {
-      headline.textContent = '🎉 Spiuni u kap!';
+      headline.replaceChildren(icon('trophy'), 'Spiuni u kap!');
       headline.style.color = 'var(--primary-teal)';
     } else {
-      headline.textContent = '🕵️ Spiuni shpëtoi!';
+      headline.replaceChildren(icon('spy'), 'Spiuni shpëtoi!');
       headline.style.color = 'var(--secondary-coral)';
     }
 
@@ -347,9 +358,9 @@ class Room {
         row.className = entry.is_spy ? 'player-row is-spy' : 'player-row';
 
         const name = document.createElement('span');
-        name.textContent = entry.is_spy
-          ? `🕵️ ${entry.username}`
-          : entry.username;
+        name.className = 'player-name';
+        if (entry.is_spy) name.append(icon('spy'));
+        name.append(entry.username);
 
         const score = document.createElement('span');
         score.className = 'score-pill';

@@ -17,6 +17,7 @@ export type RoomState = {
   minPlayers: number;
   spyNumber: number;
   status: RoundStatus;
+  roundID: number;
   roundNumber: number;
   endsAt: number;
   voteEndsAt: number;

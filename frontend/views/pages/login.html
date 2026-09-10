@@ -1,73 +1,68 @@
-{{ define "title" }}Login – Spyfall Shqip{{ end }} {{ define "content" }}
-<section class="container mx-auto px-4 py-12 md:py-20">
-  <div
-    class="max-w-md mx-auto bg-[var(--background-light)]/80 backdrop-blur-lg border border-[var(--border-accent)]/30 rounded-2xl shadow-2xl p-8"
-  >
-    <header class="text-center mb-6">
-      <span class="text-5xl">🕵️</span>
-      <h1
-        class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary-teal)] to-[var(--secondary-coral)] mt-3"
+{{ define "title" }}Hyr ose regjistrohu - Spyal{{ end }} {{ define "description"
+}}Hyr në llogarinë tënde Spyal ose krijo një të re për të luajtur Spyfall në
+shqip me miqtë.{{ end }} {{ define "robots" }}noindex, follow{{ end }} {{ define
+"content" }}
+<section class="container mx-auto px-4">
+  <div class="feature-card mx-auto max-w-md">
+    <header class="mb-6 text-center">
+      <svg
+        class="icon icon-xl"
+        aria-hidden="true"
+        style="color: var(--primary-teal)"
       >
-        Mirë se erdhe!
-      </h1>
-      <p class="mt-2 text-[var(--text-secondary)]">
+        <use href="#i-spy" />
+      </svg>
+      <h1 class="mt-3 text-2xl sm:text-3xl">Mirë se erdhe!</h1>
+      <p class="mt-2" style="color: var(--text-secondary)">
         Hyr ose krijo llogari për të luajtur.
       </p>
     </header>
 
-    <!-- login form -->
     <smart-form id="login-form" method="POST" action="/login?next={{ .Next }}">
-      <form class="space-y-5">
-        <div>
-          <label
-            for="username"
-            class="block mb-1 text-sm font-medium text-[var(--text-primary)]"
-          >
-            Pseudonimi
-          </label>
+      <form>
+        <div class="field">
+          <label class="field-label" for="username">Pseudonimi</label>
           <input
+            class="input"
             id="username"
             name="username"
             type="text"
             required
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
             placeholder="sh.p. Thanas"
-            class="w-full px-4 py-2 rounded-lg bg-[var(--background-dark)] border border-[var(--border-accent)]/50 focus:border-[var(--primary-teal)] focus:ring-2 focus:ring-[var(--primary-teal-dark)]/50 transition"
           />
         </div>
 
-        <div>
-          <label
-            for="password"
-            class="block mb-1 text-sm font-medium text-[var(--text-primary)]"
-          >
-            Fjalë-kalimi
-          </label>
+        <div class="field">
+          <label class="field-label" for="password">Fjalëkalimi</label>
           <input
+            class="input"
             id="password"
             name="password"
             type="password"
             required
+            autocomplete="current-password"
             placeholder="••••••••"
-            class="w-full px-4 py-2 rounded-lg bg-[var(--background-dark)] border border-[var(--border-accent)]/50 focus:border-[var(--primary-teal)] focus:ring-2 focus:ring-[var(--primary-teal-dark)]/50 transition"
           />
         </div>
 
-        <button type="submit" class="btn-primary w-full">
+        <button type="submit" class="btn-primary mt-6 w-full">
           Hyr / Regjistrohu
         </button>
       </form>
     </smart-form>
 
-    <!-- inline error placeholder (ready for htmx or fetch) -->
-    <p
-      id="login-error"
-      class="mt-4 text-center text-sm text-red-400 hidden"
-    ></p>
+    <p id="login-error" class="form-error hidden"></p>
 
-    <footer class="mt-6 text-center text-xs text-[var(--text-secondary)]">
-      Duke hyr, ju pranoni të luani me hije dhe të zbaviteni!
+    <footer
+      class="mt-6 text-center text-xs"
+      style="color: var(--text-secondary)"
+    >
+      Duke hyrë, ju pranoni të luani me hije dhe të zbaviteni.
     </footer>
   </div>
 </section>
-
 {{ end }}

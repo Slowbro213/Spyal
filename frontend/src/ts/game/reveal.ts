@@ -46,10 +46,16 @@ export class RevealCard {
     this.root.classList.add('is-open');
   }
 
+  /** Flip the card back over without touching the role it is holding. */
   close() {
     this.root.classList.remove('is-open');
+  }
+
+  /** Forget the role entirely. Only safe once the round it belonged to is over. */
+  clear() {
     this.root.classList.remove('is-spy');
     this.stampEl.hidden = true;
     this.wordEl.textContent = '—';
+    if (this.noteEl) this.noteEl.textContent = '';
   }
 }

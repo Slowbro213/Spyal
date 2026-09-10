@@ -1,11 +1,13 @@
-{{ define "title" }}Spyfall Shqip - Dhoma e Lojës{{ end }} {{ define "content"
-}}
-<section class="hero pb-6">
+{{ define "title" }}{{ .RoomName }} - Dhomë loje - Spyal{{ end }} {{ define
+"description" }}Dhomë private Spyal. Ndaj kodin me miqtë, nisni raundin,
+diskutoni dhe votoni se kush është spiuni.{{ end }} {{ define "robots"
+}}noindex, nofollow{{ end }} {{ define "content" }}
+<section class="hero pb-4">
   <div class="container mx-auto px-4 text-center">
-    <span class="hero-emoji text-4xl md:text-5xl">🕵️‍♂️</span>
-    <h1 class="hero-text mt-4 min-h-20">{{ .RoomName }}</h1>
+    <svg class="icon icon-hero" aria-hidden="true"><use href="#i-spy" /></svg>
+    <h1 class="hero-text mt-4">{{ .RoomName }}</h1>
     <p
-      class="mt-2 text-lg max-w-2xl mx-auto"
+      class="mx-auto mt-2 max-w-2xl text-base sm:text-lg"
       style="color: var(--text-secondary)"
     >
       Kodi i dhomës:
@@ -19,32 +21,31 @@
 
 <section
   id="game-room"
-  class="container mx-auto px-4 pt-0 pb-12"
+  class="container mx-auto px-4 pt-0"
   data-state="{{ .State }}"
 >
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
     <!-- Left column: players and room controls -->
     <div class="lg:col-span-1">
-      <div class="feature-card p-6">
+      <div class="feature-card">
         <h2
-          class="text-xl md:text-2xl font-bold mb-4 flex justify-between items-center"
+          class="mb-4 flex items-center justify-between gap-3 text-lg sm:text-xl"
         >
           <span
             >Lojtarët (<span id="player-count">{{ len .Players }}</span>/{{
             .MaxPlayers }})</span
           >
-          <span
-            class="text-sm font-semibold bg-[var(--primary-teal)] text-white px-3 py-1 rounded-full"
+          <span class="badge shrink-0"
+            >{{ if .IsPublic }}Publike{{ else }}Private{{ end }}</span
           >
-            {{ if .IsPublic }}Publike{{ else }}Private{{ end }}
-          </span>
         </h2>
 
-        <div id="player-list" class="space-y-3"></div>
+        <div id="player-list" class="space-y-2"></div>
 
         <div class="mt-6 space-y-3">
           <button type="button" id="copy-link" class="btn-primary w-full">
-            🔗 Kopjo Linkun
+            <svg class="icon" aria-hidden="true"><use href="#i-link" /></svg>
+            Kopjo Linkun
           </button>
           <button type="button" id="leave-room" class="btn-danger w-full">
             Largohu nga dhoma
@@ -54,14 +55,14 @@
     </div>
 
     <!-- Right column: the round itself -->
-    <div class="lg:col-span-2 space-y-6">
+    <div class="space-y-4 lg:col-span-2 lg:space-y-6">
       <!-- Phase: waiting for players -->
-      <div class="feature-card p-6 phase" id="phase-waiting">
-        <h2 class="text-2xl md:text-3xl font-bold mb-3 text-center">
+      <div class="feature-card phase" id="phase-waiting">
+        <h2 class="mb-3 text-center text-xl sm:text-2xl">
           Duke pritur lojtarë...
         </h2>
         <p
-          class="text-center mb-6"
+          class="mb-6 text-center"
           style="color: var(--text-secondary)"
           id="waiting-hint"
         >
@@ -71,55 +72,52 @@
         </p>
 
         {{ if .IsHost }}
-        <div class="max-w-sm mx-auto space-y-3">
-          <label
-            class="block text-sm font-semibold"
-            style="color: var(--text-secondary)"
-            for="round-duration"
-            >Kohëzgjatja e diskutimit</label
-          >
-          <select
-            id="round-duration"
-            class="w-full px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)]"
-            style="background: var(--card-bg)"
-          >
-            <option value="180">3 minuta</option>
-            <option value="300" selected>5 minuta</option>
-            <option value="480">8 minuta</option>
-          </select>
-          <button type="button" id="start-game" class="btn-secondary w-full">
-            🚀 Fillo Lojën
+        <div class="mx-auto max-w-sm">
+          <div class="field">
+            <label class="field-label" for="round-duration"
+              >Kohëzgjatja e diskutimit</label
+            >
+            <select class="select" id="round-duration">
+              <option value="180">3 minuta</option>
+              <option value="300" selected>5 minuta</option>
+              <option value="480">8 minuta</option>
+            </select>
+          </div>
+          <button type="button" id="start-game" class="btn-primary mt-4 w-full">
+            <svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>
+            Fillo Lojën
           </button>
         </div>
         {{ end }}
 
-        <div class="max-w-md mx-auto mt-8">
-          <h3 class="font-bold mb-3 text-lg">Si luhet</h3>
-          <ul
-            class="text-left space-y-2 text-sm"
-            style="color: var(--text-secondary)"
-          >
-            <li class="flex items-start">
-              <span class="mr-2">•</span> Të gjithë marrin të njëjtën fjalë —
-              përveç spiunit.
+        <div class="mx-auto mt-8 max-w-md">
+          <h3 class="mb-3 text-lg font-bold">Si luhet</h3>
+          <ul class="stat-list">
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-dot" /></svg>
+              <span>Të gjithë marrin të njëjtën fjalë — përveç spiunit.</span>
             </li>
-            <li class="flex items-start">
-              <span class="mr-2">•</span> Spiuni merr një fjalë të ngjashme dhe
-              e di që është spiun.
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-dot" /></svg>
+              <span
+                >Spiuni merr një fjalë të ngjashme dhe e di që është
+                spiun.</span
+              >
             </li>
-            <li class="flex items-start">
-              <span class="mr-2">•</span> Bëni pyetje njëri-tjetrit pa e thënë
-              fjalën.
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-dot" /></svg>
+              <span>Bëni pyetje njëri-tjetrit pa e thënë fjalën.</span>
             </li>
-            <li class="flex items-start">
-              <span class="mr-2">•</span> Në fund votoni të gjithë njëherësh.
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-dot" /></svg>
+              <span>Në fund votoni të gjithë njëherësh.</span>
             </li>
           </ul>
         </div>
       </div>
 
       <!-- Phase: discussion -->
-      <div class="feature-card p-6 phase" id="phase-round" hidden>
+      <div class="feature-card phase" id="phase-round" hidden>
         <div class="reveal" id="reveal">
           <div class="reveal-inner">
             <div
@@ -128,7 +126,11 @@
               role="button"
               tabindex="0"
             >
-              <span class="reveal-seal">🗂️</span>
+              <span class="reveal-seal">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#i-dossier" />
+                </svg>
+              </span>
               <p class="reveal-label mt-6">Dosje e klasifikuar</p>
               <p class="mt-3 text-lg font-semibold">Prek për të parë fjalën</p>
               <p class="mt-2 text-xs" style="color: var(--text-secondary)">
@@ -138,9 +140,12 @@
             <div class="reveal-face reveal-back">
               <p class="reveal-label">Fjala jote</p>
               <p class="reveal-word" id="reveal-word">—</p>
-              <p class="spy-stamp" id="spy-stamp" hidden>🕵️ Ti je spiuni</p>
+              <p class="spy-stamp" id="spy-stamp" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-spy" /></svg>
+                Ti je spiuni
+              </p>
               <p
-                class="mt-4 text-xs px-2"
+                class="mt-4 px-2 text-xs"
                 id="reveal-note"
                 style="color: var(--text-secondary)"
               ></p>
@@ -159,15 +164,13 @@
       </div>
 
       <!-- Phase: voting -->
-      <div class="feature-card p-6 phase" id="phase-vote" hidden>
-        <h2 class="text-2xl md:text-3xl font-bold mb-2 text-center">
-          Kush është spiuni?
-        </h2>
-        <p class="text-center mb-6" style="color: var(--text-secondary)">
+      <div class="feature-card phase" id="phase-vote" hidden>
+        <h2 class="mb-2 text-center text-xl sm:text-2xl">Kush është spiuni?</h2>
+        <p class="mb-6 text-center" style="color: var(--text-secondary)">
           Votat janë të fshehta derisa të votojnë të gjithë.
         </p>
 
-        <div class="flex flex-col items-center gap-3 mb-6">
+        <div class="mb-6 flex flex-col items-center gap-3">
           <div class="timer" id="vote-timer">
             <span class="timer-value" id="vote-timer-value">--:--</span>
           </div>
@@ -180,11 +183,11 @@
           </p>
         </div>
 
-        <div id="vote-list" class="space-y-3 max-w-md mx-auto"></div>
+        <div id="vote-list" class="mx-auto max-w-md space-y-3"></div>
       </div>
 
       <!-- Phase: results -->
-      <div class="feature-card p-6 phase" id="phase-results" hidden>
+      <div class="feature-card phase" id="phase-results" hidden>
         <div class="result-step text-center">
           <p class="reveal-label">Fjala ishte</p>
           <p class="reveal-word" id="result-word">—</p>
@@ -199,8 +202,13 @@
           </p>
         </div>
 
-        <div class="result-step text-center mt-8">
-          <h2 class="text-2xl md:text-3xl font-bold" id="result-headline">—</h2>
+        <div class="result-step mt-8 text-center">
+          <h2
+            class="flex items-center justify-center gap-2 text-xl sm:text-2xl"
+            id="result-headline"
+          >
+            —
+          </h2>
           <p
             class="mt-2"
             id="result-detail"
@@ -209,14 +217,15 @@
         </div>
 
         <div class="result-step mt-8">
-          <h3 class="font-bold mb-3 text-lg text-center">Pikët</h3>
-          <div id="scoreboard" class="space-y-2 max-w-md mx-auto"></div>
+          <h3 class="mb-3 text-center text-lg font-bold">Pikët</h3>
+          <div id="scoreboard" class="mx-auto max-w-md space-y-2"></div>
         </div>
 
-        <div class="result-step mt-8 max-w-sm mx-auto">
+        <div class="result-step mx-auto mt-8 max-w-sm">
           {{ if .IsHost }}
-          <button type="button" id="next-round" class="btn-secondary w-full">
-            🔄 Raundi tjetër
+          <button type="button" id="next-round" class="btn-primary w-full">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>
+            Raundi tjetër
           </button>
           {{ else }}
           <p class="text-center text-sm" style="color: var(--text-secondary)">
@@ -227,32 +236,28 @@
       </div>
 
       <!-- Chat is available in every phase -->
-      <div class="feature-card p-6">
-        <h3 class="font-bold mb-3 text-lg">Biseda</h3>
+      <div class="feature-card">
+        <h3 class="mb-3 text-lg font-bold">Biseda</h3>
         <div
           id="chat-messages"
-          class="h-56 overflow-y-auto mb-4 space-y-2 p-4 rounded-lg"
-          style="background: rgb(255 255 255 / 5%)"
+          class="mb-4 h-56 space-y-2 overflow-y-auto rounded-lg p-3"
+          style="background: var(--surface-muted)"
         >
-          <div class="text-center py-4" style="color: var(--text-secondary)">
+          <div class="py-4 text-center" style="color: var(--text-secondary)">
             Bisedoni me lojtarët e tjerë këtu...
           </div>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2">
+        <div class="field-row">
           <label class="sr-only" for="chat-input">Mesazhi</label>
           <input
+            class="input"
             type="text"
             id="chat-input"
             maxlength="300"
+            autocomplete="off"
             placeholder="Shkruani mesazhin tuaj..."
-            class="flex-grow px-4 py-2 rounded-lg border border-[var(--border-accent)] focus:outline-none focus:border-[var(--primary-teal)] transition-all"
-            style="background: var(--card-bg)"
           />
-          <button
-            type="button"
-            id="send-chat-btn"
-            class="btn-primary px-4 py-2"
-          >
+          <button type="button" id="send-chat-btn" class="btn-primary">
             Dërgo
           </button>
         </div>

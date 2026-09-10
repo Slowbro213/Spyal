@@ -40,6 +40,7 @@ func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) htt
 	rh := handlers.NewRoomHandler(myLogger, engine, roundRepo)
 	rnd := handlers.NewRoundHandler(myLogger, engine, wordRepo)
 	lh := handlers.NewLogHandler(myLogger)
+	seo := handlers.NewSEOHandler()
 
 	uh := handlers.NewUserHandler(myLogger, userRepo)
 
@@ -85,6 +86,10 @@ func Routes(myLogger *zap.Logger, metrics *metrics.Metrics, database *db.DB) htt
 		// #nosec G703 -- publicDir is operator configuration; the filename is a literal.
 		http.ServeFile(w, r, filepath.Join(publicDir, "favicon.ico"))
 	})
+
+	router.Get("/robots.txt", seo.Robots)
+	router.Get("/sitemap.xml", seo.Sitemap)
+	router.Get("/site.webmanifest", seo.Manifest)
 
 	router.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "ok")

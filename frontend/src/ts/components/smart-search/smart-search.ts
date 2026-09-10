@@ -7,7 +7,8 @@ export class SmartSearch extends HTMLElement {
   constructor() {
     super();
 
-    // Basic styling for the input and form
+    // Controls mirror the .input / .btn-primary tokens from the global sheet;
+    // custom properties cross the shadow boundary, so the two stay in step.
     this.attachShadow({ mode: 'open' }).innerHTML = `
         <style>
           :host {
@@ -15,41 +16,61 @@ export class SmartSearch extends HTMLElement {
           }
           form {
             display: flex;
+            flex-direction: column;
             gap: 0.5rem;
           }
+          @media (min-width: 480px) {
+            form {
+              flex-direction: row;
+            }
+          }
           input {
-            flex-grow: 1;
-            padding: 0.75rem 1rem;
-            background-color: var(--background-light, #1f2937); /* gray-800 */
-            border: 1px solid var(--border-accent, #4b5563); /* gray-600 */
-            border-radius: 0.5rem; /* rounded-lg */
-            color: var(--text-primary, #f9fafb); /* gray-50 */
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: var(--control-height, 2.875rem);
+            padding: 0.625rem 0.875rem;
+            font: inherit;
             font-size: 1rem;
+            color: var(--text-primary, #f4f4f5);
+            background: var(--background-light, #1b1b1f);
+            border: 1px solid var(--border-accent, #2f2f37);
+            border-radius: var(--radius, 0.625rem);
+            appearance: none;
           }
           input::placeholder {
-            color: var(--text-secondary, #9ca3af); /* gray-400 */
+            color: var(--text-secondary, #a1a1aa);
           }
           input:focus {
             outline: none;
-            border-color: var(--primary-teal, #14b8a6); /* teal-500 */
-            box-shadow: 0 0 0 2px var(--primary-teal-dark, #0f766e); /* teal-600 */
+            border-color: var(--primary-teal, #14b8a6);
           }
           button {
-            padding: 0.75rem 1.25rem;
-            background: var(--primary-teal, #14b8a6);
-            color: white;
-            border: none;
-            border-radius: 0.5rem;
+            flex: 0 0 auto;
+            min-height: var(--control-height, 2.875rem);
+            padding: 0.625rem 1.25rem;
+            font: inherit;
+            font-size: 1rem;
             font-weight: 600;
+            color: #06201d;
+            background: var(--primary-teal, #14b8a6);
+            border: none;
+            border-radius: var(--radius, 0.625rem);
             cursor: pointer;
-            transition: opacity 0.2s;
+            transition: background-color 150ms;
           }
           button:hover {
-            opacity: 0.9;
+            background: #2dd4bf;
+          }
+          button:focus-visible,
+          input:focus-visible {
+            outline: 2px solid var(--primary-teal, #14b8a6);
+            outline-offset: 2px;
           }
         </style>
         <form>
-          <input type="text" name="search" placeholder="${this.getAttribute('placeholder') || 'Search...'}" value="${this.getAttribute('value') || ''}">
+          <input type="search" name="search" enterkeyhint="search" autocomplete="off"
+            placeholder="${this.getAttribute('placeholder') || 'Kërko...'}"
+            value="${this.getAttribute('value') || ''}">
           <button type="submit">Kërko</button>
         </form>
       `;

@@ -1,3 +1,5 @@
+import { navigateToPage } from '@alspy/spa';
+
 export class SmartLogout extends HTMLElement {
   constructor() {
     super();
@@ -7,22 +9,31 @@ export class SmartLogout extends HTMLElement {
           display: inline-flex;
         }
         button {
-          padding: 0.5rem 1rem;          /* 8px 16px  – same as old px-4 py-2 */
-          font-size: 0.875rem;           /* text-sm */
-          font-weight: 600;              /* font-semibold */
-          color: #fff;
-          background: linear-gradient(to right, #f43f5e, #e11d48); /* rose-500 → red-600 */
-          border: none;
-          border-radius: 0.5rem;         /* rounded-lg */
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: var(--control-height, 2.875rem);
+          padding: 0.5rem 1.25rem;
+          font: inherit;
+          font-size: 1rem;
+          font-weight: 600;
+          color: var(--secondary-coral, #fb7185);
+          background: transparent;
+          border: 1px solid var(--secondary-coral-dark, #be123c);
+          border-radius: var(--radius, 0.625rem);
           cursor: pointer;
-          transition: all 200ms;
+          transition: background-color 150ms, color 150ms;
         }
-        button:hover {
-          background: linear-gradient(to right, #fb7185, #f43f5e); /* rose-400 → red-500 */
-          box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.6);          /* ring-rose-400 */
+        button:hover:not(:disabled) {
+          background: var(--secondary-coral-dark, #be123c);
+          color: var(--text-primary, #fff);
+        }
+        button:focus-visible {
+          outline: 2px solid var(--primary-teal, #14b8a6);
+          outline-offset: 2px;
         }
         button:disabled {
-          opacity: 0.6;
+          opacity: 0.5;
           cursor: not-allowed;
         }
       </style>
@@ -60,6 +71,10 @@ export class SmartLogout extends HTMLElement {
           composed: true,
         })
       );
+
+      // Logging out mid-game leaves the page showing a room this session can no
+      // longer act in, so hand the player back to the landing page.
+      this._goHome();
     } catch (err) {
       // The cookie is cleared server-side regardless; the header still resets
       // via the auth:expire listener, so there is nothing to recover here.
@@ -67,6 +82,11 @@ export class SmartLogout extends HTMLElement {
     } finally {
       if (btn) btn.disabled = false;
     }
+  }
+
+  _goHome() {
+    if (window.location.pathname === '/') return;
+    void navigateToPage('/');
   }
 }
 

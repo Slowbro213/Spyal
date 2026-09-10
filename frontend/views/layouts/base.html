@@ -4,57 +4,93 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Spyfall Shqip - Loja më argëtuese e fshehjes dhe zbulimit për shokë dhe familje!" />
-  <meta name="keywords" content="Spyfall, lojë, deduktim, mashtim, Shqipëri, argëtim" />
-  <meta name="author" content="Spyfall AL" />
-  <title>{{ block "title" . }}Spyfall Shqip{{ end }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <title>{{ block "title" . }}Spyal - Spyfall në shqip{{ end }}</title>
+  <meta name="description"
+    content="{{ block "description" . }}Spyal është Spyfall në shqip: një lojë deduktimi për 3-10 lojtarë. Luaj online me miqtë ose lokalisht duke kaluar një telefon nga dora në dorë.{{ end }}" />
+  <link rel="canonical" href="{{ .CanonicalURL }}" />
+
+  <meta name="robots" content="{{ block "robots" . }}index, follow, max-image-preview:large{{ end }}" />
+  <meta name="author" content="Thanas Papa" />
+  <meta name="theme-color" content="#131316" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="dark light" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Spyal" />
+  <meta property="og:locale" content="sq_AL" />
+  <meta property="og:url" content="{{ .CanonicalURL }}" />
+  <meta property="og:title" content="{{ template "title" . }}" />
+  <meta property="og:description" content="{{ template "description" . }}" />
+  <meta property="og:image" content="{{ .SiteURL }}/public/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ template "title" . }}" />
+  <meta name="twitter:description" content="{{ template "description" . }}" />
+  <meta name="twitter:image" content="{{ .SiteURL }}/public/og-image.png" />
+
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/public/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
   <link rel="stylesheet" href="/public/out/styles.css" />
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Game",
+      "name": "Spyal",
+      "alternateName": "Spyfall Shqip",
+      "url": "{{ .SiteURL }}/",
+      "inLanguage": "sq",
+      "description": "Spyfall në shqip. Një lojë deduktimi për 3-10 lojtarë, online ose në një pajisje të vetme.",
+      "genre": "Lojë deduktimi",
+      "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 3, "maxValue": 10 },
+      "playMode": ["MultiPlayer", "CoOp"],
+      "isAccessibleForFree": true
+    }
+  </script>
   <script>
     window.STAGE = '{{.Stage}}';
   </script>
 </head>
 
 <body class="flex flex-col min-h-screen">
+  {{ template "icon-sprite" . }}
+
   <toast-service id="toast-service"></toast-service>
+
+  <a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-[var(--background-light)] focus:px-4 focus:py-2">Kalo te përmbajtja</a>
+
   <header>
-    <nav class="flex items-center justify-between px-4 py-4 md:px-8">
-      <smart-link href="/" class="flex items-center space-x-2">
-        <span class="text-3xl">🕵️</span>
-        <span class="text-2xl font-bold text-emerald-400">Spyfall AL</span>
+    <nav class="flex items-center justify-between px-4 py-3 md:px-8">
+      <smart-link href="/" class="nav-brand">
+        <svg class="icon icon-lg" aria-hidden="true" style="color: var(--primary-teal)"><use href="#i-spy" /></svg>
+        <span>Spyal</span>
       </smart-link>
 
-      <div class="hidden md:flex md:items-center md:space-x-4">
-        <a href="/#veçoritë" class="hover:text-emerald-400 transition-colors">Veçoritë</a>
-        <a href="/#si-luhet" class="hover:text-emerald-400 transition-colors">Si luhet?</a>
+      <div class="hidden md:flex md:items-center md:gap-5">
+        <a href="/#veçoritë">Veçoritë</a>
+        <a href="/#si-luhet">Si luhet?</a>
 
         <login-button data-username="{{ .CurrentUser }}"></login-button>
         <smart-logout></smart-logout>
       </div>
 
-      <div class="md:hidden flex items-center">
-        <button id="menu-toggle" type="button" class="text-3xl text-gray-300 hover:text-emerald-400 focus:outline-none"
-          aria-label="Toggle menu">☰</button>
-      </div>
+      <button id="menu-toggle" type="button" class="nav-toggle md:hidden" aria-label="Hap menunë"
+        aria-expanded="false" aria-controls="mobile-menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>
+      </button>
 
-      <div id="mobile-menu" class="hidden md:hidden absolute top-16 left-0 w-full z-50
-                  bg-[var(--background-dark)]/90 backdrop-blur-lg
-                  border-t border-[var(--border-accent)]/30 shadow-2xl
-                  px-6 py-5 flex flex-col space-y-4 rounded-b-2xl">
-        <a href="/#veçoritë" class="block text-lg font-semibold text-[var(--text-secondary)]
-                  hover:text-[var(--primary-teal)] focus:text-[var(--primary-teal)]
-                  hover:bg-[var(--primary-teal-dark)]/15
-                  focus:bg-[var(--primary-teal-dark)]/15 rounded-xl px-4 py-3">
-          Veçoritë
-        </a>
-        <a href="/#si-luhet" class="block text-lg font-semibold text-[var(--text-secondary)]
-                  hover:text-[var(--primary-teal)] focus:text-[var(--primary-teal)]
-                  hover:bg-[var(--primary-teal-dark)]/15
-                  focus:bg-[var(--primary-teal-dark)]/15 rounded-xl px-4 py-3">
-          Si luhet?
-        </a>
+      <div id="mobile-menu" class="mobile-menu hidden md:hidden absolute top-full left-0 w-full z-50 px-4 py-4 flex flex-col gap-2">
+        <a href="/#veçoritë">Veçoritë</a>
+        <a href="/#si-luhet">Si luhet?</a>
 
-        <div>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
           <login-button data-username="{{ .CurrentUser }}"></login-button>
           <smart-logout></smart-logout>
         </div>
@@ -64,57 +100,23 @@
 
   <main id="content" class="flex-grow">{{ block "content" . }}{{ end }}</main>
 
-  <footer class="mt-auto bg-gray-900">
-    <div class="container mx-auto px-4 py-12">
-      <div class="flex flex-col items-center space-y-6">
-        <div class="flex space-x-8">
-          <a href="https://facebook.com" class="social-icon hover:text-[var(--primary-teal)]" aria-label="Facebook">
-            <!-- Facebook SVG (inline, local) -->
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M22.675 0h-21.35C.595 0 0 .595 0 1.326v21.348C0 23.405.595 24 1.326
-    24h11.495v-9.294H9.691V11.01h3.13V8.309c0-3.1 1.893-4.788
-    4.659-4.788 1.325 0 2.463.099 2.797.143v3.24l-1.918.001c-1.504
-    0-1.797.715-1.797 1.763v2.312h3.587l-.467 3.696h-3.12V24h6.116C23.405
-    24 24 23.405 24 22.674V1.326C24 .595 23.405 0 22.675 0" />
-            </svg>
+  <footer class="mt-auto">
+    <div class="container mx-auto px-4">
+      <div class="flex flex-col items-center gap-5">
+        <nav class="flex gap-6" aria-label="Rrjete sociale">
+          <a href="https://facebook.com" class="social-icon" aria-label="Facebook" rel="noopener">
+            <svg class="icon icon-lg" aria-hidden="true"><use href="#i-facebook" /></svg>
           </a>
-          <a href="https://twitter.com" class="social-icon hover:text-[var(--secondary-coral)]" aria-label="Twitter">
-            <!-- Twitter SVG -->
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M24 4.557a9.83 9.83 0 01-2.828.775
-    4.932 4.932 0 002.165-2.724c-.951.555-2.005.959-3.127
-    1.184-.897-.959-2.178-1.555-3.594-1.555-2.72
-    0-4.924 2.206-4.924 4.926 0 .386.045.763.127
-    1.124C7.691 8.094 4.066 6.13 1.64
-    3.161c-.423.722-.666 1.561-.666 2.475 0 1.708.87 3.216
-    2.188 4.099a4.904 4.904 0 01-2.229-.616v.062c0 2.385
-    1.693 4.374 3.946 4.827-.413.112-.849.171-1.296.171-.314
-    0-.615-.03-.916-.086.631 1.953 2.445 3.377 4.604
-    3.419-1.68 1.318-3.809 2.105-6.102
-    2.105-.395 0-.779-.023-1.158-.067C2.29
-    21.292 5.021 22 7.88 22c9.426 0
-    14.591-7.809 14.591-14.591 0-.22-.004-.439-.015-.657A10.397
-    10.397 0 0024 4.557z" />
-            </svg>
+          <a href="https://twitter.com" class="social-icon" aria-label="X" rel="noopener">
+            <svg class="icon icon-lg" aria-hidden="true"><use href="#i-x" /></svg>
           </a>
-          <a href="https://instagram.com" class="social-icon hover:text-[var(--accent-violet)]" aria-label="Instagram">
-            <!-- Instagram SVG -->
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
-              <path
-                d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-            </svg>
+          <a href="https://instagram.com" class="social-icon" aria-label="Instagram" rel="noopener">
+            <svg class="icon icon-lg" aria-hidden="true"><use href="#i-instagram" /></svg>
           </a>
-        </div>
-        <div class="w-24 h-px bg-gradient-to-r from-[var(--primary-teal)] to-[var(--secondary-coral)]"></div>
-        <p class="text-md text-[var(--text-secondary)] font-semibold">
-          Krijuar me
-          <span class="text-[var(--secondary-coral)] animate-pulse md:mr-2">♥
-          </span>
-          në Shqipëri — © 2025 Spyfall AL
-        </p>
-        <p class="text-xs text-[var(--text-secondary)]">
-          Të gjitha të drejtat e rezervuara • Versioni 2.0
-        </p>
+        </nav>
+
+        <p class="text-sm">Krijuar në Shqipëri — © 2025 Spyal</p>
+        <p class="text-xs">Të gjitha të drejtat e rezervuara • Versioni 2.0</p>
       </div>
     </div>
   </footer>
@@ -123,11 +125,13 @@
     const menuToggle = document.getElementById('menu-toggle');
     const mobileMenu = document.getElementById('mobile-menu');
     menuToggle.addEventListener('click', () => {
-      mobileMenu.classList.toggle('hidden');
+      const open = mobileMenu.classList.toggle('hidden') === false;
+      menuToggle.setAttribute('aria-expanded', String(open));
     });
     mobileMenu.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => {
         mobileMenu.classList.add('hidden');
+        menuToggle.setAttribute('aria-expanded', 'false');
       });
     });
   </script>

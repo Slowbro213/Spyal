@@ -1,29 +1,40 @@
 @import 'tailwindcss';
 
-/* Cohesive color palette (DARK DEFAULT) */
+/*
+ * Flat, high-contrast palette. Deliberately no gradients, no glow shadows and
+ * no backdrop blur: surfaces are solid, depth comes from borders and spacing.
+ */
 :root {
-  --primary-teal: #14b8a6; /* Slightly deeper than before */
+  --primary-teal: #14b8a6;
   --primary-teal-dark: #0f766e;
-  --secondary-coral: #fb7185; /* Bright coral pink */
+  --secondary-coral: #fb7185;
   --secondary-coral-dark: #be123c;
-  --accent-violet: #8b5cf6; /* Softer, more accessible */
+  --accent-violet: #8b5cf6;
   --accent-violet-dark: #6d28d9;
-  --background-dark: #18181b; /* Deep gray instead of blue-purple */
-  --background-gradient: linear-gradient(135deg, #18181b, #1e293b);
-  --card-bg: rgb(24 24 27 / 50%);
-  --text-primary: #f9fafb; /* Light gray */
-  --text-secondary: #cbd5e1; /* Softer than #d1d5db */
-  --link-primary: blue;
-  --border-accent: #5eead4;
+
+  --background-dark: #131316; /* page ground */
+  --background-light: #1b1b1f; /* raised surface */
+  --card-bg: #1b1b1f;
+  --card-solid: #1b1b1f; /* opaque twin of --card-bg, for stacked 3D faces */
+  --surface-muted: #232329;
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --link-primary: #2dd4bf;
+  --border-accent: #2f2f37; /* the default hairline */
+  --border-strong: #3f3f47;
 
   /* Typewriter face for words and clocks - the dossier voice of the game */
   --stamp-font:
     ui-monospace, 'SF Mono', 'Cascadia Mono', menlo, consolas, monospace;
 
-  /* Optional feedback colors */
   --success: #22c55e;
   --warning: #facc15;
   --error: #ef4444;
+
+  /* Controls are sized off one number so every tap target matches. */
+  --control-height: 2.875rem; /* 46px, comfortably over the 44px minimum */
+  --radius: 0.625rem;
 }
 
 /* Global reset and base styles */
@@ -31,87 +42,288 @@
   @apply box-border;
 }
 
+html {
+  @apply scroll-smooth;
+
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  @apply bg-[var(--background-dark)] text-[var(--text-primary)] font-sans min-h-screen;
+  @apply text-[var(--text-primary)] font-sans min-h-screen;
 
-  background: var(--background-gradient);
+  background: var(--background-dark);
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Primary button - teal with vibrant hover */
+/* ---------------------- BUTTONS ---------------------- */
+
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-150;
+
+  min-height: var(--control-height);
+  padding: 0.625rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
 .btn-primary {
-  @apply font-bold px-6 py-3 rounded-xl text-lg transition-all duration-300 shadow-md flex items-center justify-center relative overflow-hidden;
-
-  background: linear-gradient(45deg, var(--primary-teal), var(--border-accent));
-  color: var(--text-primary);
-  cursor: pointer;
+  background: var(--primary-teal);
+  color: #06201d;
 }
 
-.btn-primary:hover {
-  background: var(--primary-teal-dark);
-  box-shadow: 0 0 10px rgb(20 184 166 / 80%);
+.btn-primary:hover:not(:disabled) {
+  background: #2dd4bf;
 }
 
-/* Secondary button - coral with vibrant hover */
 .btn-secondary {
-  @apply font-bold px-6 py-3 rounded-xl text-lg transition-all duration-300 shadow-md flex items-center justify-center relative overflow-hidden;
-
-  background: linear-gradient(45deg, var(--primary-teal), var(--border-accent));
+  background: transparent;
+  border-color: var(--border-strong);
   color: var(--text-primary);
-  cursor: pointer;
 }
 
-.btn-secondary:hover {
-  background: var(--accent-violet-dark);
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary-teal);
+  color: var(--primary-teal);
 }
 
 .btn-danger {
-  @apply font-bold px-3 py-2 rounded-xl transition-all duration-300 shadow-md flex items-center justify-center relative overflow-hidden;
-
-  background: var(--error);
-  color: var(--text-primary);
-  cursor: pointer;
+  background: transparent;
+  border-color: var(--secondary-coral-dark);
+  color: var(--secondary-coral);
 }
 
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
   background: var(--secondary-coral-dark);
-  box-shadow: 0 0 10px rgb(255 0 0 / 80%);
+  color: var(--text-primary);
 }
 
-/* Feature cards - semi-transparent with teal borders */
-.feature-card {
-  @apply p-8 rounded-2xl border-2 transition-all duration-300 backdrop-blur-md;
-
-  background: var(--card-bg);
-  border-color: var(--border-accent);
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-danger:focus-visible {
+  outline: 2px solid var(--primary-teal);
+  outline-offset: 2px;
+}
+
+/* ---------------------- FORMS ---------------------- */
+
+/*
+ * Every control is at least 46px tall and never smaller than 16px type, which
+ * is what stops iOS Safari zooming the viewport on focus.
+ */
+.field {
+  @apply block w-full;
+}
+
+.field + .field {
+  margin-top: 1rem;
+}
+
+.field-label {
+  @apply mb-1.5 block text-sm font-semibold;
+
+  color: var(--text-secondary);
+}
+
+.field-hint {
+  @apply mt-1.5 block text-xs;
+
+  color: var(--text-secondary);
+}
+
+.input,
+.select,
+.textarea {
+  @apply block w-full transition-colors duration-150;
+
+  min-height: var(--control-height);
+  padding: 0.625rem 0.875rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  background: var(--background-light);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius);
+  appearance: none;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--primary-teal);
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--primary-teal);
+  outline-offset: -1px;
+}
+
+/* Native select arrows differ wildly across mobile browsers, so draw our own. */
+.select {
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+}
+
+/* Stacks on phones, sits side by side once there is room. */
+.field-row {
+  @apply flex flex-col gap-2 sm:flex-row sm:items-stretch;
+}
+
+.field-row .input,
+.field-row .select {
+  @apply sm:flex-1;
+}
+
+.field-row .btn-primary,
+.field-row .btn-secondary,
+.field-row .btn-danger {
+  @apply w-full sm:w-auto sm:shrink-0;
+}
+
+.field-grid {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
+}
+
+/* A radio or checkbox and its label, as one tappable block. */
+.choice {
+  @apply flex w-full cursor-pointer items-center gap-3 transition-colors duration-150;
+
+  min-height: var(--control-height);
+  padding: 0.75rem 1rem;
+  background: var(--background-light);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--primary-teal);
+}
+
+.choice input[type='radio'],
+.choice input[type='checkbox'] {
+  @apply h-5 w-5 shrink-0;
+
+  accent-color: var(--primary-teal);
+}
+
+.choice-title {
+  @apply block font-medium;
+
+  color: var(--text-primary);
+}
+
+.choice-note {
+  @apply block text-sm;
+
+  color: var(--text-secondary);
+}
+
+.form-error {
+  @apply mt-3 text-center text-sm;
+
+  color: var(--error);
+}
+
+/* ---------------------- SURFACES ---------------------- */
+
+.feature-card,
 .room-card {
-  @apply p-6 rounded-xl border-2 transition-all duration-300;
+  @apply rounded-2xl transition-colors duration-150;
 
-  background: var(--card-bg);
-  border-color: var(--border-accent);
+  padding: 1.25rem;
+  background: var(--background-light);
+  border: 1px solid var(--border-accent);
+}
+
+@media (min-width: 640px) {
+  .feature-card,
+  .room-card {
+    padding: 1.75rem;
+  }
 }
 
 .feature-card:hover,
 .room-card:hover {
-  border-color: var(--primary-teal);
-  box-shadow: 0 0 20px rgb(94 234 212 / 40%);
+  border-color: var(--border-strong);
 }
 
-/* Social icons - vibrant violet */
-.social-icon {
-  @apply text-3xl transition-all duration-300;
+/* ---------------------- ICONS ---------------------- */
 
-  color: var(--primary-teal-dark);
+/*
+ * One inline SVG sprite lives in the layout; everything references it through
+ * <use>. currentColor keeps icons in step with the text they sit beside.
+ */
+.icon {
+  @apply inline-block shrink-0 align-[-0.125em];
+
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-lg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.icon-xl {
+  width: 3rem;
+  height: 3rem;
+}
+
+.icon-hero {
+  width: 3.5rem;
+  height: 3.5rem;
+
+  color: var(--primary-teal);
+}
+
+@media (min-width: 768px) {
+  .icon-hero {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}
+
+.social-icon {
+  @apply inline-flex transition-colors duration-150;
+
+  color: var(--text-secondary);
 }
 
 .social-icon:hover {
-  @apply scale-125;
-
-  color: var(--accent-violet-dark);
+  color: var(--primary-teal);
 }
 
-/* Typography - cohesive and playful */
+/* ---------------------- TYPOGRAPHY ---------------------- */
+
 h1,
 h2,
 h3,
@@ -119,205 +331,150 @@ h4,
 h5,
 h6 {
   @apply font-bold tracking-tight;
+
+  color: var(--text-primary);
 }
 
 h1 {
-  @apply text-5xl md:text-6xl;
-
-  color: transparent;
-  background: linear-gradient(
-    to right,
-    var(--primary-teal),
-    var(--accent-violet)
-  );
-  background-clip: text;
+  @apply text-3xl sm:text-4xl md:text-5xl;
 }
 
 h2 {
-  @apply text-3xl md:text-4xl;
-
-  color: var(--primary-teal-dark);
+  @apply text-2xl sm:text-3xl;
 }
 
 h3 {
-  @apply text-2xl md:text-3xl;
-
-  color: var(--primary-teal);
+  @apply text-xl sm:text-2xl;
 }
 
-/* Section containers - consistent spacing */
+/* Section containers - tighter on phones, roomier on desktop. */
 section {
-  @apply py-16 px-4 md:px-8;
+  @apply px-4 py-10 md:px-8 md:py-14;
 }
 
-/* Hero section - vibrant gradient */
 .hero {
-  background: linear-gradient(to bottom, rgb(24 24 27 / 90%), transparent);
-}
-
-/* Navigation - sleek with violet accents */
-nav {
-  @apply bg-[var(--background-dark)] backdrop-blur-md sticky top-0 z-50 shadow-md;
-}
-
-nav a {
-  @apply text-[var(--text-secondary)] hover:text-[var(--primary-teal)] transition-colors duration-200;
-}
-
-/* Footer - cohesive with the palette */
-footer {
-  @apply bg-[var(--background-dark)] text-[var(--text-secondary)] py-12 text-center;
-}
-
-/* Game room cards - vibrant and interactive */
-.feature-card .text-green-400 {
-  @apply text-[var(--primary-teal)];
-}
-
-.feature-card .text-purple-400 {
-  @apply text-[var(--accent-violet)];
-}
-
-.feature-card .text-yellow-400 {
-  @apply text-[var(--secondary-coral)];
-}
-
-/* Hero emoji animation */
-.hero-emoji {
-  @apply text-6xl md:text-8xl animate-[bounce_1.5s_ease-in-out_infinite];
-}
-
-/* Smooth scroll behavior */
-html {
-  @apply scroll-smooth;
-}
-
-/* Mobile menu - consistent with palette */
-.mobile-menu {
-  @apply bg-[var(--background-dark)] backdrop-blur-md;
-}
-
-/* Fade-in animation for hero text */
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Slide-in animation for mobile menu */
-@keyframes slide-in {
-  from {
-    transform: translateY(-20px);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.mobile-menu:not(.hidden) {
-  animation: slide-in 0.3s ease-out forwards;
+  @apply pt-10 pb-8 md:pt-14 md:pb-10;
 }
 
 .hero-text {
-  @apply animate-[fade-in-up_0.8s_ease-out];
+  animation: fade-in-up 0.4s ease-out both;
 }
 
-/* Playful pulse animation for cards */
-@keyframes card-pulse {
-  0% {
-    transform: scale(1);
+/* ---------------------- NAV AND FOOTER ---------------------- */
+
+nav {
+  @apply sticky top-0 z-50;
+
+  background: var(--background-dark);
+  border-bottom: 1px solid var(--border-accent);
+}
+
+nav a {
+  @apply text-[var(--text-secondary)] hover:text-[var(--primary-teal)] transition-colors duration-150;
+}
+
+.nav-brand {
+  @apply flex items-center gap-2 text-xl font-bold sm:text-2xl;
+
+  color: var(--text-primary);
+}
+
+.nav-toggle {
+  @apply inline-flex items-center justify-center rounded-lg;
+
+  width: var(--control-height);
+  height: var(--control-height);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-accent);
+  background: transparent;
+  cursor: pointer;
+}
+
+.mobile-menu {
+  background: var(--background-light);
+  border-top: 1px solid var(--border-accent);
+}
+
+.mobile-menu:not(.hidden) {
+  animation: slide-in 0.2s ease-out both;
+}
+
+.mobile-menu a {
+  @apply flex items-center rounded-lg px-4 text-base font-medium;
+
+  min-height: var(--control-height);
+}
+
+footer {
+  @apply py-10 text-center;
+
+  background: var(--background-dark);
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-accent);
+}
+
+/* ---------------------- ANIMATION ---------------------- */
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 
-  50% {
-    transform: scale(1.03);
-  }
-
-  100% {
-    transform: scale(1);
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* ---------------------- LIGHT MODE SUPPORT ---------------------- */
+@keyframes slide-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
 
-/* 1. Auto-detect system light mode with media query */
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ---------------------- LIGHT MODE ---------------------- */
+
 @media (prefers-color-scheme: light) {
   :root {
     --primary-teal: #0d9488;
-    --primary-teal-dark: #14b8a6;
-    --secondary-coral: #fb7185;
+    --primary-teal-dark: #0f766e;
+    --secondary-coral: #e11d48;
     --secondary-coral-dark: #be123c;
-    --accent-violet: #8b5cf6;
-    --accent-violet-dark: #7c3aed;
-    --background-dark: #f8fafc;
-    --background-gradient: linear-gradient(135deg, #f8fafc 60%, #e0e7ef 100%);
-    --card-bg: rgb(255 255 255 / 85%);
+    --accent-violet: #7c3aed;
+    --accent-violet-dark: #6d28d9;
+    --background-dark: #f7f7f8;
+    --background-light: #fff;
+    --card-bg: #fff;
+    --card-solid: #fff;
+    --surface-muted: #f1f1f3;
     --text-primary: #18181b;
-    --text-secondary: #334155;
-    --link-primary: #2563eb;
-    --border-accent: #5eead4;
-    --success: #22c55e;
-    --warning: #facc15;
-    --error: #ef4444;
+    --text-secondary: #52525b;
+    --link-primary: #0d9488;
+    --border-accent: #e4e4e7;
+    --border-strong: #d4d4d8;
   }
 
-  nav,
-  footer,
-  .mobile-menu {
-    background: var(--background-dark) !important;
-    color: var(--text-secondary);
+  .btn-primary {
+    color: #fff;
   }
 
-  .feature-card,
-  .room-card {
-    background: var(--card-bg);
-    color: var(--text-primary);
+  .select {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
-
-  h1 {
-    color: transparent;
-    background: linear-gradient(
-      to right,
-      var(--primary-teal),
-      var(--accent-violet)
-    );
-    background-clip: text;
-  }
-}
-
-html.light :root,
-:root.light {
-  --primary-teal: #0d9488;
-  --primary-teal-dark: #14b8a6;
-  --secondary-coral: #fb7185;
-  --secondary-coral-dark: #be123c;
-  --accent-violet: #8b5cf6;
-  --accent-violet-dark: #7c3aed;
-  --background-dark: #f8fafc;
-  --background-gradient: linear-gradient(135deg, #f8fafc 60%, #e0e7ef 100%);
-  --card-bg: rgb(255 255 255 / 85%);
-  --text-primary: #18181b;
-  --text-secondary: #334155;
-  --link-primary: #2563eb;
-  --border-accent: #5eead4;
-  --success: #22c55e;
-  --warning: #facc15;
-  --error: #ef4444;
 }
 
 /* ---------------------- GAME ---------------------- */
 
 /*
  * The room borrows the language of a classified dossier: sealed folders that
- * flip open, words that land like an ink stamp, and a countdown that bleeds
+ * flip open, words that land like an ink stamp, and a countdown that drains
  * from teal to coral as the discussion runs out.
  */
 
@@ -327,7 +484,7 @@ html.light :root,
 }
 
 .phase {
-  animation: fade-in-up 0.45s ease-out both;
+  animation: fade-in-up 0.35s ease-out both;
 }
 
 /* --- The reveal card ------------------------------------------------- */
@@ -342,7 +499,7 @@ html.light :root,
 .reveal-inner {
   @apply relative h-full w-full;
 
-  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   transform-style: preserve-3d;
 }
 
@@ -351,41 +508,64 @@ html.light :root,
 }
 
 .reveal-face {
-  @apply absolute inset-0 flex flex-col items-center justify-center rounded-2xl border-2 p-6 text-center;
+  @apply absolute inset-0 flex flex-col items-center justify-center rounded-2xl p-6 text-center;
 
+  /*
+   * The two faces sit exactly on top of each other. Anything translucent here
+   * lets the far face's text show through the near one and the word becomes
+   * unreadable, so these are opaque - and backdrop-filter is deliberately
+   * absent, since it forces a flattened stacking context that defeats
+   * backface-visibility in some browsers.
+   */
   backface-visibility: hidden;
-  background: var(--card-bg);
-  border-color: var(--border-accent);
-  backdrop-filter: blur(8px);
+  background: var(--card-solid);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+
+  /* Belt and braces: the face pointing away is removed from painting entirely,
+     swapped at the halfway point of the flip. */
+  visibility: hidden;
+  transition: visibility 0s linear 0.3s;
 }
 
 .reveal-front {
   cursor: pointer;
-  background:
-    repeating-linear-gradient(
-      45deg,
-      rgb(94 234 212 / 4%) 0 12px,
-      transparent 12px 24px
-    ),
-    var(--card-bg);
 }
 
 .reveal-front:hover {
   border-color: var(--primary-teal);
-  box-shadow: 0 0 24px rgb(94 234 212 / 35%);
 }
 
 .reveal-back {
   transform: rotateY(180deg);
 }
 
-.reveal.is-spy .reveal-back {
+.reveal .reveal-front,
+.reveal.is-open .reveal-back {
+  visibility: visible;
+}
+
+.reveal.is-open .reveal-front {
+  visibility: hidden;
+}
+
+/*
+ * Pass-and-play hands the device on between players, and the card is reloaded
+ * with the next player's role the instant the hand-off starts. The back is
+ * still on screen for the first half of the flip home, so everything that
+ * could betray the incoming role - the word, the spy stamp, the red border -
+ * is bound to .is-open and simply is not painted while the card is closed.
+ */
+.reveal:not(.is-open) .reveal-back > * {
+  opacity: 0;
+}
+
+.reveal.is-spy.is-open .reveal-back {
   border-color: var(--secondary-coral);
-  box-shadow: 0 0 28px rgb(251 113 133 / 30%);
 }
 
 .reveal-label {
-  @apply text-xs font-bold uppercase tracking-[0.3em];
+  @apply text-xs font-bold uppercase tracking-[0.25em];
 
   color: var(--text-secondary);
 }
@@ -402,57 +582,59 @@ html.light :root,
 }
 
 .reveal.is-open .reveal-word {
-  animation: stamp-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both;
+  animation: stamp-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s both;
 }
 
 .reveal-seal {
-  @apply text-7xl;
+  color: var(--text-secondary);
+}
 
-  animation: card-pulse 2.5s ease-in-out infinite;
+.reveal-seal .icon {
+  width: 3rem;
+  height: 3rem;
 }
 
 /* The spy badge lands like a rubber stamp on the dossier. */
 .spy-stamp {
-  @apply mt-6 inline-block rounded-lg border-2 px-4 py-2 text-sm font-bold uppercase tracking-[0.2em];
+  @apply mt-6 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold uppercase tracking-[0.15em];
 
   color: var(--secondary-coral);
-  border-color: var(--secondary-coral);
-  transform: rotate(-6deg);
-  animation: stamp-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.7s both;
+  border: 1px solid var(--secondary-coral);
+  transform: rotate(-4deg);
+  animation: stamp-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) 0.6s both;
 }
 
 @keyframes stamp-in {
   from {
     opacity: 0;
-    transform: scale(2.4) rotate(-14deg);
-    filter: blur(4px);
+    transform: scale(2.2) rotate(-12deg);
   }
 
   to {
     opacity: 1;
     transform: scale(1) rotate(0deg);
-    filter: blur(0);
   }
 }
 
 /* --- Countdown ------------------------------------------------------- */
 
 .timer {
-  @apply relative mx-auto grid h-32 w-32 place-items-center rounded-full;
+  @apply relative mx-auto grid h-28 w-28 place-items-center rounded-full sm:h-32 sm:w-32;
 
-  /* --progress is written by the page each second, 1 -> 0 */
+  /* --progress is written by the page each second, 1 -> 0. The conic sweep is
+     the readout itself, not decoration. */
   background: conic-gradient(
     var(--timer-color, var(--primary-teal)) calc(var(--progress, 1) * 360deg),
-    rgb(255 255 255 / 8%) 0
+    var(--surface-muted) 0
   );
 }
 
 .timer::after {
   @apply absolute rounded-full;
 
-  inset: 8px;
+  inset: 7px;
   content: '';
-  background: var(--background-dark);
+  background: var(--background-light);
 }
 
 .timer-value {
@@ -464,17 +646,17 @@ html.light :root,
 
 .timer.is-urgent {
   --timer-color: var(--secondary-coral);
-
-  animation: card-pulse 1s ease-in-out infinite;
 }
 
 /* --- Voting ---------------------------------------------------------- */
 
 .vote-option {
-  @apply flex w-full items-center justify-between rounded-xl border-2 px-4 py-3 text-left transition-all duration-200;
+  @apply flex w-full items-center justify-between gap-3 rounded-xl px-4 text-left transition-colors duration-150;
 
-  background: var(--card-bg);
-  border-color: var(--border-accent);
+  min-height: var(--control-height);
+  padding-block: 0.75rem;
+  background: var(--background-light);
+  border: 1px solid var(--border-accent);
   cursor: pointer;
 }
 
@@ -484,13 +666,11 @@ html.light :root,
 }
 
 .vote-option:hover:not(:disabled) {
-  border-color: var(--secondary-coral);
-  transform: translateX(4px);
+  border-color: var(--primary-teal);
 }
 
 .vote-option.is-chosen {
   border-color: var(--secondary-coral);
-  box-shadow: 0 0 18px rgb(251 113 133 / 35%);
   opacity: 1;
 }
 
@@ -498,7 +678,7 @@ html.light :root,
 
 /* Results arrive in sequence so the reveal has a beat to it. */
 .result-step {
-  animation: fade-in-up 0.5s ease-out both;
+  animation: fade-in-up 0.4s ease-out both;
 }
 
 .result-step:nth-child(1) {
@@ -506,55 +686,80 @@ html.light :root,
 }
 
 .result-step:nth-child(2) {
-  animation-delay: 0.25s;
+  animation-delay: 0.2s;
 }
 
 .result-step:nth-child(3) {
-  animation-delay: 0.45s;
+  animation-delay: 0.35s;
 }
 
 .result-step:nth-child(4) {
-  animation-delay: 0.65s;
+  animation-delay: 0.5s;
 }
 
 .player-row {
-  @apply flex items-center justify-between rounded-lg border p-3 transition-colors;
+  @apply flex items-center justify-between gap-3 rounded-lg px-3 transition-colors;
 
-  background: var(--card-bg);
-  border-color: var(--border-accent);
+  min-height: var(--control-height);
+  padding-block: 0.5rem;
+  background: var(--background-light);
+  border: 1px solid var(--border-accent);
 }
 
 .player-row.is-spy {
   border-color: var(--secondary-coral);
 }
 
+.player-name {
+  @apply flex min-w-0 items-center gap-2 truncate;
+}
+
 .score-pill {
-  @apply rounded-full px-3 py-1 text-sm font-bold tabular-nums;
+  @apply shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular-nums;
 
   font-family: var(--stamp-font);
-  background: rgb(94 234 212 / 12%);
+  background: var(--surface-muted);
   color: var(--primary-teal);
 }
 
 .chat-bubble {
   @apply rounded-lg px-3 py-2 text-sm;
 
-  background: rgb(255 255 255 / 6%);
+  background: var(--surface-muted);
 }
 
 .chat-bubble strong {
   color: var(--primary-teal);
 }
 
+.stat-list {
+  @apply space-y-2 text-sm;
+
+  color: var(--text-secondary);
+}
+
+.stat-list li {
+  @apply flex items-center gap-2;
+}
+
+.badge {
+  @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+
+  background: var(--surface-muted);
+  color: var(--primary-teal);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* The flip is instant here, so the face swap must be too. */
+  *,
+  .reveal-face,
   .reveal-inner,
   .phase,
   .result-step,
   .reveal.is-open .reveal-word,
   .spy-stamp,
-  .reveal-seal,
-  .timer.is-urgent {
-    animation: none;
-    transition: none;
+  .hero-text {
+    animation: none !important;
+    transition: none !important;
   }
 }

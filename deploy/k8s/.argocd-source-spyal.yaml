@@ -1,3 +1,3 @@
 kustomize:
   images:
-    - registry.gentoo.lan/frontends/spyal=registry.gentoo.lan/frontends/spyal:d2beeeacb54d959b8bfea1835aaa3d13a5ed516e
+    - registry.gentoo.lan/frontends/spyal=registry.gentoo.lan/frontends/spyal:57f2f83f55f6cb0ef3e0d6cfead41f675bc13f78

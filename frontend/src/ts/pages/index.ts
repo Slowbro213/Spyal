@@ -6,12 +6,12 @@ import type { Page } from './types';
 
 export const isCacheValid = (page: Page | undefined) => {
   if (!page) return true;
-  const now = Date.now();
-  const cacheExpired =
+  const maxAge = page.pageCache();
+  return (
+    maxAge >= 0 &&
     typeof page.lastVisited === 'number' &&
-    now > page.lastVisited + page.pageCache();
-
-  return cacheExpired;
+    Date.now() <= page.lastVisited + maxAge
+  );
 };
 
 // A Map, not a plain object: lookups here are keyed by the current pathname,
@@ -22,6 +22,7 @@ const pages = new Map<string, Page>([
   ['/create/remote', remotePage],
   ['/create/local', localPage],
   ['/room/*', roomPage],
+  ['/login', loginPage],
   ['/login?*', loginPage],
 ]);
 
@@ -30,25 +31,24 @@ export const GetPage = (location: string): Page | undefined => {
   if (exact) return exact;
 
   for (const [path, page] of pages) {
-    if (path.includes('*')) {
-      const pattern = path.replace(/\*/g, '.*');
-      const regex = new RegExp(`^${pattern}$`);
-      if (regex.test(location)) return page;
+    if (path.endsWith('*') && location.startsWith(path.slice(0, -1))) {
+      return page;
     }
   }
 
   return undefined;
 };
 
-export const onPageChange = async () => {
-  const location: string = window.location.pathname;
+const currentLocation = () =>
+  `${window.location.pathname}${window.location.search}`;
+
+export const onPageChange = async (location = currentLocation()) => {
   const page = GetPage(location);
   if (!page) return;
   page.pageInit();
 };
 
-export const beforePageChange = async () => {
-  const location: string = window.location.pathname;
+export const beforePageChange = async (location = currentLocation()) => {
   const page = GetPage(location);
   if (!page) return;
   page.pageDestroy();

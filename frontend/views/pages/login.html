@@ -2,67 +2,114 @@
 }}Hyr në llogarinë tënde Spyal ose krijo një të re për të luajtur Spyfall në
 shqip me miqtë.{{ end }} {{ define "robots" }}noindex, follow{{ end }} {{ define
 "content" }}
-<section class="container mx-auto px-4">
-  <div class="feature-card mx-auto max-w-md">
-    <header class="mb-6 text-center">
-      <svg
-        class="icon icon-xl"
-        aria-hidden="true"
-        style="color: var(--primary-teal)"
+<section class="auth-section container mx-auto px-4">
+  <div class="mx-auto max-w-md">
+    <smart-link href="/" class="page-back-link mb-5">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>
+      Kryefaqja
+    </smart-link>
+
+    <div class="auth-card">
+      <header class="mb-7 text-center">
+        <div class="auth-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-spy" /></svg>
+        </div>
+        <p class="auth-eyebrow mt-5">
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-shield-check" />
+          </svg>
+          Hyrje e sigurt
+        </p>
+        <h1 class="mt-3 text-2xl sm:text-3xl">Mirë se erdhe</h1>
+        <p
+          class="mx-auto mt-2 max-w-xs text-sm"
+          style="color: var(--text-secondary)"
+        >
+          Hyr me llogarinë tënde. Nëse pseudonimi është i ri, llogaria krijohet
+          automatikisht.
+        </p>
+      </header>
+
+      <smart-form
+        id="login-form"
+        method="POST"
+        action="/login?next={{ .Next }}"
       >
-        <use href="#i-spy" />
-      </svg>
-      <h1 class="mt-3 text-2xl sm:text-3xl">Mirë se erdhe!</h1>
-      <p class="mt-2" style="color: var(--text-secondary)">
-        Hyr ose krijo llogari për të luajtur.
+        <form>
+          <div class="field">
+            <label class="field-label" for="username">Pseudonimi</label>
+            <div class="input-shell">
+              <svg class="icon input-icon" aria-hidden="true">
+                <use href="#i-user" />
+              </svg>
+              <input
+                class="input"
+                id="username"
+                name="username"
+                type="text"
+                required
+                autocomplete="username"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                placeholder="p.sh. Thanas"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="password">Fjalëkalimi</label>
+            <div class="input-shell">
+              <svg class="icon input-icon" aria-hidden="true">
+                <use href="#i-lock" />
+              </svg>
+              <input
+                class="input has-action"
+                id="password"
+                name="password"
+                type="password"
+                required
+                minlength="6"
+                autocomplete="current-password"
+                placeholder="Të paktën 6 karaktere"
+              />
+              <button
+                type="button"
+                id="toggle-password"
+                class="input-action"
+                aria-label="Shfaq fjalëkalimin"
+              >
+                Shfaq
+              </button>
+            </div>
+          </div>
+
+          {{ if .TurnstileSiteKey }}
+          <div class="verification-box mt-5">
+            <div id="login-turnstile" class="turnstile-container"></div>
+          </div>
+          {{ end }}
+
+          <button type="submit" class="btn-primary auth-submit mt-6 w-full">
+            <span>Vazhdo</span>
+            <svg class="icon" aria-hidden="true">
+              <use href="#i-arrow-right" />
+            </svg>
+          </button>
+        </form>
+      </smart-form>
+
+      <p id="login-error" class="form-error hidden" role="alert"></p>
+
+      {{ if .TurnstileSiteKey }}
+      <p class="auth-footnote mt-6">
+        <svg class="icon" aria-hidden="true">
+          <use href="#i-shield-check" />
+        </svg>
+        Verifikimi kundër robotëve mbrohet nga Cloudflare Turnstile.
       </p>
-    </header>
-
-    <smart-form id="login-form" method="POST" action="/login?next={{ .Next }}">
-      <form>
-        <div class="field">
-          <label class="field-label" for="username">Pseudonimi</label>
-          <input
-            class="input"
-            id="username"
-            name="username"
-            type="text"
-            required
-            autocomplete="username"
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck="false"
-            placeholder="sh.p. Thanas"
-          />
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="password">Fjalëkalimi</label>
-          <input
-            class="input"
-            id="password"
-            name="password"
-            type="password"
-            required
-            autocomplete="current-password"
-            placeholder="••••••••"
-          />
-        </div>
-
-        <button type="submit" class="btn-primary mt-6 w-full">
-          Hyr / Regjistrohu
-        </button>
-      </form>
-    </smart-form>
-
-    <p id="login-error" class="form-error hidden"></p>
-
-    <footer
-      class="mt-6 text-center text-xs"
-      style="color: var(--text-secondary)"
-    >
-      Duke hyrë, ju pranoni të luani me hije dhe të zbaviteni.
-    </footer>
+      {{ end }}
+    </div>
   </div>
 </section>
 {{ end }}

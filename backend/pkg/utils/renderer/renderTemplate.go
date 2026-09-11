@@ -22,6 +22,7 @@ func Render(w http.ResponseWriter, r *http.Request, props map[string]any, templa
 		stage = "development"
 	}
 	props["Stage"] = stage
+	props["TurnstileSiteKey"] = os.Getenv("TURNSTILE_SITE_KEY")
 
 	username := ""
 	if _, name, ok := auth.IdentifyRequest(r); ok {

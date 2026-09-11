@@ -112,13 +112,22 @@ spiunin.{{ end }} {{ define "content" }}
         </div>
       </div>
 
-      <button
-        type="button"
-        id="local-next-player"
-        class="btn-primary mt-8 w-full"
-      >
-        E pashë — mbuloje
-      </button>
+      <div class="handoff-actions mt-8">
+        <button
+          type="button"
+          id="local-previous-player"
+          class="btn-secondary"
+          disabled
+        >
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-arrow-left" />
+          </svg>
+          Lojtari i mëparshëm
+        </button>
+        <button type="button" id="local-next-player" class="btn-primary">
+          E pashë — mbuloje
+        </button>
+      </div>
     </div>
 
     <!-- Phase: discussion -->

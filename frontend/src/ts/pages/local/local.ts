@@ -51,6 +51,7 @@ class LocalGame {
     });
 
     this.on('#local-start', 'click', () => void this.startRound());
+    this.on('#local-previous-player', 'click', () => this.previousPlayer());
     this.on('#local-next-player', 'click', () => this.nextPlayer());
     this.on('#local-to-vote', 'click', () => this.openVote());
     this.on('#local-again', 'click', () => void this.startRound());
@@ -180,6 +181,14 @@ class LocalGame {
       this.turn === this.players.length - 1
         ? 'E pashë — nis diskutimin'
         : 'E pashë — kaloje më tej';
+
+    el<HTMLButtonElement>('#local-previous-player').disabled = this.turn === 0;
+  }
+
+  private previousPlayer() {
+    if (this.turn === 0) return;
+    this.turn -= 1;
+    this.showTurn();
   }
 
   private nextPlayer() {

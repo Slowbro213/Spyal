@@ -3,6 +3,8 @@ import { serveErrorPage, Severity } from '@alspy/spa/error';
 
 export class SmartLink extends HTMLElement {
   fetched = false;
+  private anchor: HTMLAnchorElement;
+
   constructor() {
     super();
     this.attachShadow({ mode: 'open' }).innerHTML = `
@@ -12,33 +14,70 @@ export class SmartLink extends HTMLElement {
           cursor: pointer;
           display: inline;
         }
+        a {
+          align-items: inherit;
+          color: inherit;
+          display: inherit;
+          gap: inherit;
+          height: 100%;
+          justify-content: inherit;
+          text-decoration: none;
+          width: 100%;
+        }
+        a:focus-visible {
+          border-radius: inherit;
+          outline: 2px solid var(--primary-teal, #14b8a6);
+          outline-offset: 2px;
+        }
       </style>
-      <slot></slot>
+      <a><slot></slot></a>
     `;
+    this.anchor = this.shadowRoot!.querySelector('a')!;
     const prefetchOption = this.getAttribute('prefetch')?.toLowerCase();
 
     const fetchOnLoad = prefetchOption === 'load';
 
     const location = this.getAttribute('href');
     if (fetchOnLoad && location) {
-      fetchPage(location);
+      void fetchPage(location).then(() => {
+        this.fetched = true;
+      });
     }
   }
 
   connectedCallback() {
-    this.addEventListener('click', this.handleClick.bind(this));
+    this.anchor.href = this.getAttribute('href') ?? '';
+    this.addEventListener('click', this.handleClick);
   }
 
-  async handleClick(e: MouseEvent) {
+  disconnectedCallback() {
+    this.removeEventListener('click', this.handleClick);
+  }
+
+  handleClick = async (e: MouseEvent) => {
     e.preventDefault();
     const location = this.getAttribute('href');
     if (!location) return;
+
+    const url = new URL(location, window.location.href);
+    if (
+      url.pathname === window.location.pathname &&
+      url.search === window.location.search
+    ) {
+      history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      const id = decodeURIComponent(url.hash.slice(1));
+      if (id)
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     try {
       if (!this.fetched) {
         const loc = await fetchPage(location);
-        loadPage(loc);
+        await loadPage(loc);
       } else {
-        loadPage(location);
+        await loadPage(location);
       }
     } catch {
       serveErrorPage(
@@ -47,7 +86,7 @@ export class SmartLink extends HTMLElement {
         'Ti nuk ke akses ne kete faqe!'
       );
     }
-  }
+  };
 }
 
 customElements.define('smart-link', SmartLink);

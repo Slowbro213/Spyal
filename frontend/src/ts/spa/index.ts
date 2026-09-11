@@ -1,24 +1,16 @@
 import { pageCache } from './pageCache';
 import { prefetchRoutes } from './config';
+import { fetchPage } from './fetchPage';
+import { loadPage } from './loadPage';
 
-export { loadPage } from './loadPage';
-export { fetchPage } from './fetchPage';
+export { loadPage, fetchPage };
 export { navigateToPage } from './navigateToPage';
 export { log } from './logger';
 
 window.addEventListener('popstate', async () => {
-  const href = location.pathname;
-  const target = document.querySelector('#content');
-  if (!target) return;
-
-  if (pageCache.has(href)) {
-    target.innerHTML = pageCache.get(href)!;
-  } else {
-    const res = await fetch(href, { headers: { 'X-Smart-Link': 'true' } });
-    const html = await res.text();
-    pageCache.set(href, html);
-    target.innerHTML = html;
-  }
+  const href = `${location.pathname}${location.search}${location.hash}`;
+  const fetchedLocation = await fetchPage(href);
+  await loadPage(fetchedLocation, { history: 'none' });
 });
 
 async function prefetchPages() {
@@ -38,7 +30,7 @@ async function prefetchPages() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const path = location.pathname;
+  const path = `${location.pathname}${location.search}`;
   const target = document.querySelector('#content');
   if (target && !pageCache.has(path)) {
     pageCache.set(path, target.innerHTML);

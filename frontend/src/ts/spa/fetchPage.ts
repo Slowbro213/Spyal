@@ -3,34 +3,37 @@ import { log } from './logger';
 import { GetPage, isCacheValid } from '@alspy/pages';
 
 export const fetchPage = async (href: string): Promise<string> => {
-  const page = GetPage(href);
+  const requestedURL = new URL(href, window.location.href);
+  const requestHref = `${requestedURL.pathname}${requestedURL.search}`;
+  const page = GetPage(requestHref);
   const cacheValid = isCacheValid(page);
-  if (pageCache.has(href) && cacheValid) {
-    return href;
+  if (pageCache.has(requestHref) && cacheValid) {
+    return `${requestHref}${requestedURL.hash}`;
   }
   try {
-    const res = await fetch(href, {
+    const res = await fetch(requestHref, {
       headers: {
         'X-Smart-Link': 'true',
       },
     });
     if (!res.ok) throw new Error(`Failed to fetch ${href}`);
-    let location;
+    let location: string;
     if (res.redirected) {
-      location = res.url;
+      const redirected = new URL(res.url);
+      location = `${redirected.pathname}${redirected.search}`;
     } else {
-      location = href;
+      location = requestHref;
     }
     const html = await res.text();
 
     pageCache.set(location, html);
     if (page) page.lastVisited = Date.now();
-    return location;
+    return `${location}${res.redirected ? '' : requestedURL.hash}`;
   } catch (err) {
     log({
       level: 'error',
-      msg: `Failed to fetch page: ${href}, Error: ${err}`,
+      msg: `Failed to fetch page: ${requestHref}, Error: ${err}`,
     });
-    return href;
+    return `${requestHref}${requestedURL.hash}`;
   }
 };

@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"spyal/auth"
@@ -23,12 +25,14 @@ import (
 type UserHandler struct {
 	core.Handler
 	userRepository repos.UserRepository
+	turnstile      *auth.TurnstileVerifier
 }
 
 func NewUserHandler(l *zap.Logger, ur repos.UserRepository) *UserHandler {
 	return &UserHandler{
 		Handler:        core.Handler{Log: l},
 		userRepository: ur,
+		turnstile:      auth.NewTurnstileVerifier(),
 	}
 }
 
@@ -46,6 +50,20 @@ func (uh *UserHandler) LoginOrRegister(w http.ResponseWriter, r *http.Request) {
 	form, err := requests.NewLoginForm(r)
 	if err != nil {
 		writeJSONError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := uh.turnstile.Verify(r.Context(), form.TurnstileToken, requestIP(r)); err != nil {
+		status := http.StatusBadRequest
+		message := "Kontrolli i sigurisë dështoi. Provo përsëri."
+		if errors.Is(err, auth.ErrTurnstileUnavailable) || errors.Is(err, auth.ErrTurnstileNotConfigured) {
+			status = http.StatusServiceUnavailable
+			message = "Kontrolli i sigurisë nuk është i disponueshëm. Provo pak më vonë."
+			uh.Log.Error("Turnstile validation unavailable", zap.Error(err))
+		} else if errors.Is(err, auth.ErrTurnstileRequired) {
+			message = "Përfundo kontrollin e sigurisë para se të vazhdosh."
+		}
+		writeJSONError(w, message, status)
 		return
 	}
 
@@ -76,6 +94,19 @@ func (uh *UserHandler) LoginOrRegister(w http.ResponseWriter, r *http.Request) {
 	// before it reaches the Location header.
 	// #nosec G710 -- redirect.Safe reduces the value to an in-app path; see pkg/utils/redirect and its tests.
 	http.Redirect(w, r, redirect.Safe(r.URL.Query().Get("next")), http.StatusSeeOther)
+}
+
+func requestIP(r *http.Request) string {
+	for _, header := range []string{"CF-Connecting-IP", "X-Real-IP"} {
+		if value := strings.TrimSpace(r.Header.Get(header)); value != "" {
+			return value
+		}
+	}
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil {
+		return ip
+	}
+	return r.RemoteAddr
 }
 
 func (uh *UserHandler) Logout(w http.ResponseWriter, _ *http.Request) {

@@ -39,6 +39,12 @@
 
   <link rel="stylesheet" href="/public/out/styles.css" />
 
+  {{ if .TurnstileSiteKey }}
+  <link rel="preconnect" href="https://challenges.cloudflare.com" />
+  <meta name="turnstile-site-key" content="{{ .TurnstileSiteKey }}" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
+  {{ end }}
+
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -74,25 +80,32 @@
       </smart-link>
 
       <div class="hidden md:flex md:items-center md:gap-5">
-        <a href="/#veçoritë">Veçoritë</a>
-        <a href="/#si-luhet">Si luhet?</a>
+        <smart-link href="/#veçoritë">Veçoritë</smart-link>
+        <smart-link href="/#si-luhet">Si luhet?</smart-link>
 
         <login-button data-username="{{ .CurrentUser }}"></login-button>
-        <smart-logout></smart-logout>
+        <smart-logout data-authenticated="{{ if .CurrentUser }}true{{ else }}false{{ end }}"></smart-logout>
       </div>
 
       <button id="menu-toggle" type="button" class="nav-toggle md:hidden" aria-label="Hap menunë"
         aria-expanded="false" aria-controls="mobile-menu">
-        <svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>
+        <span class="nav-toggle-lines" aria-hidden="true"><span></span><span></span><span></span></span>
       </button>
 
       <div id="mobile-menu" class="mobile-menu hidden md:hidden absolute top-full left-0 w-full z-50 px-4 py-4 flex flex-col gap-2">
-        <a href="/#veçoritë">Veçoritë</a>
-        <a href="/#si-luhet">Si luhet?</a>
+        <p class="mobile-menu-label">Eksploro</p>
+        <smart-link href="/#veçoritë">
+          <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+          Veçoritë
+        </smart-link>
+        <smart-link href="/#si-luhet">
+          <svg class="icon" aria-hidden="true"><use href="#i-dossier" /></svg>
+          Si luhet?
+        </smart-link>
 
-        <div class="flex flex-wrap items-center gap-3 pt-2">
+        <div class="mobile-auth flex flex-col items-stretch gap-2 pt-2">
           <login-button data-username="{{ .CurrentUser }}"></login-button>
-          <smart-logout></smart-logout>
+          <smart-logout data-authenticated="{{ if .CurrentUser }}true{{ else }}false{{ end }}"></smart-logout>
         </div>
       </div>
     </nav>
@@ -126,13 +139,27 @@
     const mobileMenu = document.getElementById('mobile-menu');
     menuToggle.addEventListener('click', () => {
       const open = mobileMenu.classList.toggle('hidden') === false;
+      menuToggle.classList.toggle('is-open', open);
       menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', open ? 'Mbyll menunë' : 'Hap menunë');
     });
-    mobileMenu.querySelectorAll('a').forEach((link) => {
+    const closeMenu = () => {
+      mobileMenu.classList.add('hidden');
+      menuToggle.classList.remove('is-open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.setAttribute('aria-label', 'Hap menunë');
+    };
+    mobileMenu.querySelectorAll('a, smart-link').forEach((link) => {
       link.addEventListener('click', () => {
-        mobileMenu.classList.add('hidden');
-        menuToggle.setAttribute('aria-expanded', 'false');
+        closeMenu();
       });
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeMenu();
+    });
+    document.addEventListener('auth:authenticated', closeMenu);
+    document.addEventListener('click', (event) => {
+      if (!mobileMenu.contains(event.target) && !menuToggle.contains(event.target)) closeMenu();
     });
   </script>
   <script type="module" src="/public/out/main.js" defer></script>

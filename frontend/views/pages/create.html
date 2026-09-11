@@ -3,6 +3,12 @@ një lojë Spyal: online me kod dhome për miqtë kudo, ose lokale në një paji
 vetme duke kaluar telefonin nga dora në dorë.{{ end }} {{ define "content" }}
 <section class="hero">
   <div class="container mx-auto px-4 text-center">
+    <div class="mb-6 flex justify-start">
+      <smart-link href="/" class="page-back-link">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>
+        Kryefaqja
+      </smart-link>
+    </div>
     <svg class="icon icon-hero" aria-hidden="true">
       <use href="#i-gamepad" />
     </svg>
@@ -67,16 +73,4 @@ vetme duke kaluar telefonin nga dora në dorë.{{ end }} {{ define "content" }}
   </div>
 </section>
 
-<section class="container mx-auto px-4 text-center">
-  <p class="mx-auto max-w-3xl text-lg" style="color: var(--text-secondary)">
-    Zgjidhni <strong>Lojë në Distancë</strong> për të lidhur miqtë në internet,
-    ose <strong>Lojë Lokale</strong> për një përvojë klasike në një dhomë.
-  </p>
-  <div class="mt-8">
-    <smart-link href="/" class="btn-secondary">
-      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>
-      Kthehu në Faqen Kryesore
-    </smart-link>
-  </div>
-</section>
 {{ end }}

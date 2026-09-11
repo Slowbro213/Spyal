@@ -2,24 +2,42 @@ import { pageCache } from './pageCache';
 import { target } from './config';
 import { serveErrorPage, Severity } from './error';
 import { beforePageChange, onPageChange } from '@alspy/pages';
-import { log } from '@alspy/spa';
+import { log } from './logger';
 
-export const loadPage = async (href: string) => {
+type LoadOptions = { history?: 'push' | 'none' };
+
+let activePageHref = `${window.location.pathname}${window.location.search}`;
+
+export const loadPage = async (href: string, options: LoadOptions = {}) => {
   try {
-    const html = pageCache.get(href);
+    const url = new URL(href, window.location.href);
+    const pageHref = `${url.pathname}${url.search}`;
+
+    // A browser back/forward between anchors on the same document needs only
+    // a scroll; replacing the page would unnecessarily destroy live state.
+    if (options.history === 'none' && pageHref === activePageHref) {
+      scrollAfterNavigation(url.hash);
+      return;
+    }
+
+    const html = pageCache.get(pageHref);
     if (target === null || !html) {
       log({
         level: 'error',
-        msg: `Failed to Load ${href}, Error: no target`,
+        msg: `Failed to Load ${pageHref}, Error: no target`,
       });
       await serveErrorPage(Severity.small);
       return;
     }
-    beforePageChange();
+    await beforePageChange(activePageHref);
     target.innerHTML = html;
     applyPageMeta(target);
-    history.pushState(null, '', href);
-    onPageChange();
+    if (options.history !== 'none') {
+      history.pushState(null, '', `${pageHref}${url.hash}`);
+    }
+    activePageHref = pageHref;
+    await onPageChange(pageHref);
+    scrollAfterNavigation(url.hash);
   } catch (err) {
     log({
       level: 'error',
@@ -28,6 +46,17 @@ export const loadPage = async (href: string) => {
     serveErrorPage(Severity.catastrofic);
   }
 };
+
+function scrollAfterNavigation(hash: string) {
+  window.requestAnimationFrame(() => {
+    if (hash) {
+      const id = decodeURIComponent(hash.slice(1));
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
 
 /**
  * Fragments carry their own head data in a hidden #page-meta node, since the

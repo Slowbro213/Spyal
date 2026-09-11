@@ -3,6 +3,12 @@
 Spyfall në shqip, ose krijo një dhomë të re për miqtë e tu.{{ end }} {{ define
 "content" }}
 <section class="container mx-auto px-4">
+  <div class="mb-6 flex justify-start">
+    <smart-link href="/" class="page-back-link">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>
+      Kryefaqja
+    </smart-link>
+  </div>
   <header class="mb-8 text-center">
     <h1>Lojëra Aktive</h1>
     <p
@@ -84,15 +90,4 @@ Spyfall në shqip, ose krijo një dhomë të re për miqtë e tu.{{ end }} {{ de
   </div>
 </section>
 
-<section class="container mx-auto px-4 text-center">
-  <p class="mx-auto max-w-3xl text-lg" style="color: var(--text-secondary)">
-    Zgjidh një lojë online ose kthehu dhe krijo një lojë lokale.
-  </p>
-  <div class="mt-8">
-    <smart-link href="/" class="btn-secondary">
-      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>
-      Kthehu në Faqen Kryesore
-    </smart-link>
-  </div>
-</section>
 {{ end }}

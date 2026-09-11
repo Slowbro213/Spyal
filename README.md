@@ -57,9 +57,11 @@ docker compose up -d postgres redis
 cp backend/.env.development.example backend/.env.development
 ```
 
-The defaults already match `compose.yml`. Note `LOG_FILE`: the production
-default is `/var/log/alspy.log`, which needs root, so point it somewhere
-writable for local runs.
+The defaults already match `compose.yml`, including Cloudflare's official
+always-pass Turnstile test keys for local development. Note `LOG_FILE`: the
+production default is `/var/log/alspy.log`, which needs root, so point it
+somewhere writable for local runs. Production deliberately fails login closed
+unless both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are configured.
 
 ### 3. Migrate and seed
 
@@ -99,7 +101,7 @@ matching listener into `backend/listeners`, then running:
 cd backend && go run cmd/register/main.go
 ```
 
-That regenerates the Go registries *and* `frontend/src/ts/poke/types.ts`, so the
+That regenerates the Go registries _and_ `frontend/src/ts/poke/types.ts`, so the
 event IDs on both sides can never drift apart.
 
 **Broadcast scoping.** Events are delivered only to the sockets joined to their
@@ -191,7 +193,8 @@ manifests live in the homelab repo at `apps/secrets/vault-sync/`.
 
 Everything below is out-of-band and has no GitOps trail:
 
-- **Vault**: write `secret/spyal/app` (`TOKEN_SECRET`, `USERNAME`, `PASSWORD`),
+- **Vault**: write `secret/spyal/app` (`TOKEN_SECRET`, `USERNAME`, `PASSWORD`,
+  `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`),
   `secret/spyal/db` (`username=spyal`, `password=…`, keep it alphanumeric — it
   is interpolated into a DSN) and `secret/spyal/zot-pull`
   (`.dockerconfigjson`). Create the Kubernetes auth roles `spyal` (ServiceAccount

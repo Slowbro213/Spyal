@@ -103,6 +103,7 @@ spec:
             - configMapRef:
                 name: spyal-env
             - secretRef:
+                # Also provides TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY.
                 name: spyal-app
             - secretRef:
                 name: spyal-db

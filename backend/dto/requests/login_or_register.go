@@ -14,8 +14,9 @@ const (
 )
 
 type LoginForm struct {
-	Username string `json:"username" form:"username"`
-	Password string `json:"password" form:"password"`
+	Username       string `json:"username" form:"username"`
+	Password       string `json:"password" form:"password"`
+	TurnstileToken string `json:"turnstileToken" form:"cf-turnstile-response"`
 }
 
 func NewLoginForm(r *http.Request) (LoginForm, error) {
@@ -33,6 +34,7 @@ func NewLoginForm(r *http.Request) (LoginForm, error) {
 		}
 		f.Username = r.PostFormValue("username")
 		f.Password = r.PostFormValue("password")
+		f.TurnstileToken = r.PostFormValue("cf-turnstile-response")
 	}
 	return f.Validate()
 }

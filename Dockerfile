@@ -58,6 +58,11 @@ RUN printf 'DOMAIN=%s\n' "${DOMAIN}" > ../.env.public && \
 FROM scratch
 WORKDIR /app
 
+# The scratch image has no public trust store. Go's TLS client reads this
+# conventional bundle path when validating external services such as
+# Cloudflare Turnstile's Siteverify endpoint.
+COPY --from=backend /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+
 # Copy backend binaries
 COPY --from=backend /app/server ./server
 COPY --from=backend /app/migrate ./migrate

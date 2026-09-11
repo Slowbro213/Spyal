@@ -168,11 +168,13 @@ export class LoginButton extends HTMLElement {
           :host { width: 100%; }
           .login-btn { width: 100%; justify-content: flex-start; border-radius: .8rem; padding-inline: .8rem; }
           .overlay {
-            align-items: end;
-            padding: max(1rem, env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+            padding: max(1rem, env(safe-area-inset-top))
+              max(1rem, env(safe-area-inset-right))
+              max(1rem, env(safe-area-inset-bottom))
+              max(1rem, env(safe-area-inset-left));
           }
-          .overlay.show { display: grid; place-items: end center; }
-          .modal { width: 100%; max-height: 100%; border-radius: 1.25rem 1.25rem 0 0; padding: 1.35rem 1.1rem; }
+          .overlay.show { display: grid; place-items: center; }
+          .modal { width: 100%; max-height: 100%; border-radius: 1.25rem; padding: 1.35rem 1.1rem; }
         }
       </style>
 

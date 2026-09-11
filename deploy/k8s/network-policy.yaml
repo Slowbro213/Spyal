@@ -79,3 +79,32 @@ spec:
               kubernetes.io/metadata.name: redis
       ports:
         - { protocol: TCP, port: 6379 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-turnstile-egress
+  namespace: spyal
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: spyal
+  policyTypes:
+    - Egress
+  egress:
+    # Standard NetworkPolicy has no DNS-name selector. Permit only public HTTPS
+    # destinations so the backend can validate login tokens with Cloudflare's
+    # Siteverify API, while keeping cluster, LAN, link-local and tailnet ranges
+    # unreachable through this rule.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - { protocol: TCP, port: 443 }
